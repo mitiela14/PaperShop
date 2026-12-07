@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS roles (
 CREATE TABLE IF NOT EXISTS utilisateurs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL,
+    prenom TEXT,
     email TEXT NOT NULL UNIQUE,
     mot_de_passe TEXT NOT NULL,
     telephone TEXT,
