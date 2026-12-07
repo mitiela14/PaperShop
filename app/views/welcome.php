@@ -35,6 +35,7 @@ $user = Auth::user();
 
             <div class="actions">
                 <a class="btn" href="/categories">Voir les catégories</a>
+                <a class="btn" href="/produits">Voir les produits</a>
                 <?php if (($user['role_nom'] ?? '') === 'ADMINISTRATEUR'): ?>
                     <a class="btn btn-secondary" href="/admin/utilisateurs">Gérer les utilisateurs</a>
                 <?php endif; ?>

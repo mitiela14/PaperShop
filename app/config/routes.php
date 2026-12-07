@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controller\AuthController;
 use App\Controller\CategorieController;
 use App\Controller\HomeController;
+use App\Controller\ProduitController;
 use App\Controller\UtilisateurAdminController;
 
 /** @var \flight\net\Router $router */
@@ -31,3 +32,10 @@ $router->post('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class,
 $router->get('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'edit']);
 $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'update']);
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);
+
+$router->get('/produits', [ProduitController::class, 'index']);
+$router->get('/produits/nouveau', [ProduitController::class, 'create']);
+$router->post('/produits/nouveau', [ProduitController::class, 'store']);
+$router->get('/produits/@id/modifier', [ProduitController::class, 'edit']);
+$router->post('/produits/@id/modifier', [ProduitController::class, 'update']);
+$router->post('/produits/@id/etat', [ProduitController::class, 'toggleActive']);

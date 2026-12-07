@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Models\Categorie;
+use App\Models\Produit;
+use App\Support\Auth;
+use PDOException;
+
+class ProduitController
+{
+    private Produit $produits;
+    private Categorie $categories;
+
+    public function __construct()
+    {
+        $this->produits = new Produit();
+        $this->categories = new Categorie();
+    }
+
+    public function index(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
+
+        \Flight::render('produits/index.php', [
+            'produits' => $this->produits->getAllWithCategory(),
+            'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
+            'success' => Auth::flash('success'),
+            'error' => Auth::flash('error'),
+        ]);
+    }
+
+    public function create(): void
+    {
+        $this->requireManager();
+        $this->renderForm(null, [], []);
+    }
+
+    public function store(): void
+    {
+        $this->requireManager();
+        $data = $this->requestData();
+        $errors = $this->validate($data);
+
+        if ($errors !== []) {
+            $this->renderForm(null, $data, $errors);
+            return;
+        }
+
+        try {
+            $this->produits->createWithPriceHistory([
+                'reference' => $data['reference'],
+                'nom' => $data['nom'],
+                'description' => $data['description'] !== '' ? $data['description'] : null,
+                'prix_vente' => (int) $data['prix_vente'],
+                'quantite_stock' => (int) $data['quantite_stock'],
+                'seuil_alerte' => (int) $data['seuil_alerte'],
+                'categorie_id' => (int) $data['categorie_id'],
+                'actif' => 1,
+            ], (int) Auth::id());
+
+            Auth::flash('success', 'Le produit a été créé.');
+            \Flight::redirect('/produits');
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            $errors['global'] = 'Impossible de créer le produit. Vérifiez la référence et les informations saisies.';
+            $this->renderForm(null, $data, $errors);
+        }
+    }
+
+    public function edit(string $id): void
+    {
+        $this->requireManager();
+        $product = $this->produits->find((int) $id);
+
+        if ($product === null) {
+            Auth::flash('error', 'Produit introuvable.');
+            \Flight::redirect('/produits');
+            return;
+        }
+
+        $this->renderForm($product, [], []);
+    }
+
+    public function update(string $id): void
+    {
+        $this->requireManager();
+        $productId = (int) $id;
+        $product = $this->produits->find($productId);
+
+        if ($product === null) {
+            Auth::flash('error', 'Produit introuvable.');
+            \Flight::redirect('/produits');
+            return;
+        }
+
+        $data = $this->requestData();
+        $errors = $this->validate($data, $productId);
+        if (!in_array($data['actif'], ['0', '1'], true)) {
+            $errors['actif'] = 'Veuillez sélectionner un état valide.';
+        }
+
+        if ($errors !== []) {
+            $this->renderForm(array_merge($product, $data), $data, $errors);
+            return;
+        }
+
+        try {
+            $this->produits->updateWithPriceHistory($productId, [
+                'reference' => $data['reference'],
+                'nom' => $data['nom'],
+                'description' => $data['description'] !== '' ? $data['description'] : null,
+                'prix_vente' => (int) $data['prix_vente'],
+                'quantite_stock' => (int) $data['quantite_stock'],
+                'seuil_alerte' => (int) $data['seuil_alerte'],
+                'categorie_id' => (int) $data['categorie_id'],
+                'actif' => (int) $data['actif'],
+                'date_modification' => date('Y-m-d H:i:s'),
+            ], (int) Auth::id(), trim($data['motif']) ?: 'Modification du prix via la gestion des produits');
+
+            Auth::flash('success', 'Le produit a été modifié.');
+            \Flight::redirect('/produits');
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            $errors['global'] = 'Impossible de modifier le produit. Vérifiez la référence et les informations saisies.';
+            $this->renderForm(array_merge($product, $data), $data, $errors);
+        }
+    }
+
+    public function toggleActive(string $id): void
+    {
+        $this->requireManager();
+        $product = $this->produits->find((int) $id);
+
+        if ($product === null) {
+            Auth::flash('error', 'Produit introuvable.');
+            \Flight::redirect('/produits');
+            return;
+        }
+
+        $activate = (int) $product['actif'] !== 1;
+        $this->produits->update((int) $id, [
+            'actif' => $activate ? 1 : 0,
+            'date_modification' => date('Y-m-d H:i:s'),
+        ]);
+
+        Auth::flash('success', $activate ? 'Produit réactivé.' : 'Produit désactivé.');
+        \Flight::redirect('/produits');
+    }
+
+    /**
+     * @param array<string, mixed>|null $product
+     * @param array<string, string> $data
+     * @param array<string, string> $errors
+     */
+    private function renderForm(?array $product, array $data, array $errors): void
+    {
+        \Flight::render('produits/form.php', [
+            'product' => $product,
+            'data' => $data,
+            'errors' => $errors,
+            'categories' => $this->categories->getAll('nom', 'ASC'),
+            'action' => $product === null
+                ? '/produits/nouveau'
+                : '/produits/' . (int) $product['id'] . '/modifier',
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function requestData(): array
+    {
+        $request = \Flight::request()->data;
+
+        return [
+            'reference' => trim((string) $request->reference),
+            'nom' => trim((string) $request->nom),
+            'description' => trim((string) $request->description),
+            'prix_vente' => trim((string) $request->prix_vente),
+            'quantite_stock' => trim((string) $request->quantite_stock),
+            'seuil_alerte' => trim((string) $request->seuil_alerte),
+            'categorie_id' => trim((string) $request->categorie_id),
+            'actif' => trim((string) ($request->actif ?? '1')),
+            'motif' => trim((string) $request->motif),
+        ];
+    }
+
+    /**
+     * @param array<string, string> $data
+     * @return array<string, string>
+     */
+    private function validate(array $data, ?int $ignoreId = null): array
+    {
+        $errors = [];
+
+        if ($data['reference'] === '') {
+            $errors['reference'] = 'La référence est obligatoire.';
+        } elseif ($this->produits->referenceExists($data['reference'], $ignoreId)) {
+            $errors['reference'] = 'Cette référence est déjà utilisée.';
+        }
+
+        if ($data['nom'] === '') {
+            $errors['nom'] = 'Le nom du produit est obligatoire.';
+        }
+
+        foreach (['prix_vente' => 'Le prix', 'quantite_stock' => 'Le stock', 'seuil_alerte' => 'Le seuil d’alerte'] as $field => $label) {
+            $value = filter_var($data[$field], FILTER_VALIDATE_INT);
+            if ($value === false || $value < 0) {
+                $errors[$field] = $label . ' doit être un entier positif ou nul.';
+            }
+        }
+
+        $categoryId = filter_var($data['categorie_id'], FILTER_VALIDATE_INT);
+        if ($categoryId === false || $this->categories->find((int) $categoryId) === null) {
+            $errors['categorie_id'] = 'Veuillez sélectionner une catégorie valide.';
+        }
+
+        return $errors;
+    }
+
+    private function requireManager(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+    }
+}
