@@ -21,7 +21,9 @@ class Produit extends BaseModel
         ?int $active = null,
         bool $lowStock = false,
         string $sort = 'nom',
-        string $direction = 'asc'
+        string $direction = 'asc',
+        ?int $limit = null,
+        int $offset = 0
     ): array
     {
         $sortColumns = [
@@ -34,7 +36,60 @@ class Produit extends BaseModel
         ];
         $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
         $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock);
 
+        $sql = '
+            SELECT p.*, c.nom AS categorie_nom
+            FROM produits p
+            INNER JOIN categories c ON c.id = p.categorie_id
+        ';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+        $sql .= " ORDER BY {$orderBy} {$orderDirection}, p.id ASC";
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params['limit'] = max(1, $limit);
+            $params['offset'] = max(0, $offset);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        return $statement->fetchAll();
+    }
+
+    public function countWithCategoryFilters(
+        string $search = '',
+        ?int $categoryId = null,
+        ?int $active = null,
+        bool $lowStock = false
+    ): int {
+        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock);
+        $sql = '
+            SELECT COUNT(*)
+            FROM produits p
+            INNER JOIN categories c ON c.id = p.categorie_id
+        ';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildListConditions(
+        string $search,
+        ?int $categoryId,
+        ?int $active,
+        bool $lowStock
+    ): array {
         $conditions = [];
         $params = [];
         if ($search !== '') {
@@ -56,19 +111,7 @@ class Produit extends BaseModel
             $conditions[] = 'p.quantite_stock <= p.seuil_alerte';
         }
 
-        $sql = '
-            SELECT p.*, c.nom AS categorie_nom
-            FROM produits p
-            INNER JOIN categories c ON c.id = p.categorie_id
-        ';
-        if ($conditions !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
-        }
-        $sql .= " ORDER BY {$orderBy} {$orderDirection}, p.id ASC";
-
-        $statement = $this->pdo->prepare($sql);
-        $statement->execute($params);
-        return $statement->fetchAll();
+        return [implode(' AND ', $conditions), $params];
     }
 
     /**

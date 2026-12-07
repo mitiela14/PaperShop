@@ -29,6 +29,7 @@
         th a:hover { text-decoration: underline; }
         .muted { color: #666; }
         form { margin: 0; }
+        .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 30px; }
     </style>
 </head>
 <body>
@@ -165,6 +166,22 @@
         <?php endif; ?>
         </tbody>
     </table>
+    <?php
+    $pageQuery = $sortQuery;
+    $pageQuery['sort'] = $sort;
+    $pageQuery['dir'] = $direction;
+    ?>
+    <nav class="pagination" aria-label="Pagination des produits">
+        <span class="muted">Page <?= (int) $page ?> / <?= (int) $totalPages ?> (<?= (int) $total ?> produit(s))</span>
+        <?php if ($page > 1): ?>
+            <?php $pageQuery['page'] = $page - 1; ?>
+            <a class="btn secondary" href="/produits?<?= htmlspecialchars(http_build_query($pageQuery), ENT_QUOTES, 'UTF-8') ?>">Précédent</a>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): ?>
+            <?php $pageQuery['page'] = $page + 1; ?>
+            <a class="btn secondary" href="/produits?<?= htmlspecialchars(http_build_query($pageQuery), ENT_QUOTES, 'UTF-8') ?>">Suivant</a>
+        <?php endif; ?>
+    </nav>
     <p><a href="/">Retour à l’accueil</a></p>
 </main>
 </body>

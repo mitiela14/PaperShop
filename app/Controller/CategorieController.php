@@ -26,6 +26,7 @@ class CategorieController
         $activeRaw = trim((string) $query->actif);
         $sort = trim((string) ($query->sort ?? 'nom'));
         $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $pageRaw = trim((string) ($query->page ?? '1'));
         $active = null;
         $filterError = null;
 
@@ -48,14 +49,27 @@ class CategorieController
             $direction = 'asc';
         }
 
+        $page = filter_var($pageRaw, FILTER_VALIDATE_INT);
+        if ($page === false || $page < 1) {
+            $filterError = 'Le numéro de page est invalide.';
+            $page = 1;
+        }
+        $perPage = 10;
+        $total = $this->model->countWithFilters($search, $active);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $totalPages);
+
         $flashError = Auth::flash('error');
         \Flight::render('categories/index.php', [
-            'categories' => $this->model->search($search, $active, $sort, $direction),
+            'categories' => $this->model->search($search, $active, $sort, $direction, $perPage, ($page - 1) * $perPage),
             'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
             'search' => $search,
             'activeFilter' => $activeRaw,
             'sort' => $sort,
             'direction' => $direction,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'error' => $filterError ?? $flashError,
             'success' => Auth::flash('success'),
         ]);

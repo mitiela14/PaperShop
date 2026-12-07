@@ -30,6 +30,7 @@ class UtilisateurAdminController
         $activeRaw = trim((string) $query->actif);
         $sort = trim((string) ($query->sort ?? 'nom'));
         $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $pageRaw = trim((string) ($query->page ?? '1'));
         $roleId = null;
         $active = null;
         $filterError = null;
@@ -67,9 +68,27 @@ class UtilisateurAdminController
             $direction = 'asc';
         }
 
+        $page = filter_var($pageRaw, FILTER_VALIDATE_INT);
+        if ($page === false || $page < 1) {
+            $filterError = 'Le numéro de page est invalide.';
+            $page = 1;
+        }
+        $perPage = 10;
+        $total = $this->utilisateurs->countWithRoleFilters($search, $roleId, $active);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $totalPages);
+
         $flashError = Auth::flash('error');
         \Flight::render('admin/users/index.php', [
-            'users' => $this->utilisateurs->searchWithRoles($search, $roleId, $active, $sort, $direction),
+            'users' => $this->utilisateurs->searchWithRoles(
+                $search,
+                $roleId,
+                $active,
+                $sort,
+                $direction,
+                $perPage,
+                ($page - 1) * $perPage
+            ),
             'roles' => $this->roles->getAll('nom', 'ASC'),
             'success' => Auth::flash('success'),
             'error' => $filterError ?? $flashError,
@@ -78,6 +97,9 @@ class UtilisateurAdminController
             'activeFilter' => $activeRaw,
             'sort' => $sort,
             'direction' => $direction,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
         ]);
     }
 

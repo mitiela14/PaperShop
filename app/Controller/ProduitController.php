@@ -31,6 +31,7 @@ class ProduitController
         $lowStockRaw = trim((string) $query->stock_bas);
         $sort = trim((string) ($query->sort ?? 'nom'));
         $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $pageRaw = trim((string) ($query->page ?? '1'));
         $categoryId = null;
         $active = null;
         $filterError = null;
@@ -73,6 +74,21 @@ class ProduitController
             $direction = 'asc';
         }
 
+        $page = filter_var($pageRaw, FILTER_VALIDATE_INT);
+        if ($page === false || $page < 1) {
+            $filterError = 'Le numéro de page est invalide.';
+            $page = 1;
+        }
+        $perPage = 10;
+        $total = $this->produits->countWithCategoryFilters(
+            $search,
+            $categoryId,
+            $active,
+            $lowStockRaw === '1'
+        );
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $totalPages);
+
         $flashError = Auth::flash('error');
         \Flight::render('produits/index.php', [
             'produits' => $this->produits->searchWithCategory(
@@ -81,7 +97,9 @@ class ProduitController
                 $active,
                 $lowStockRaw === '1',
                 $sort,
-                $direction
+                $direction,
+                $perPage,
+                ($page - 1) * $perPage
             ),
             'categories' => $this->categories->getAll('nom', 'ASC'),
             'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
@@ -93,6 +111,9 @@ class ProduitController
             'lowStockFilter' => $lowStockRaw,
             'sort' => $sort,
             'direction' => $direction,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
         ]);
     }
 

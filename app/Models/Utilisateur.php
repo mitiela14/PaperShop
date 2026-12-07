@@ -46,7 +46,9 @@ class Utilisateur extends BaseModel
         ?int $roleId = null,
         ?int $active = null,
         string $sort = 'nom',
-        string $direction = 'asc'
+        string $direction = 'asc',
+        ?int $limit = null,
+        int $offset = 0
     ): array
     {
         $sortColumns = [
@@ -58,40 +60,23 @@ class Utilisateur extends BaseModel
         ];
         $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
         $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
-
-        $conditions = [];
-        $params = [];
-        if ($search !== '') {
-            $nameSearch = $this->supportsPrenom()
-                ? "u.nom LIKE :nom_search OR u.prenom LIKE :prenom_search"
-                : 'u.nom LIKE :nom_search';
-            $conditions[] = "({$nameSearch} OR u.email LIKE :email_search OR COALESCE(u.telephone, '') LIKE :telephone_search)";
-            $pattern = '%' . $search . '%';
-            $params['nom_search'] = $pattern;
-            if ($this->supportsPrenom()) {
-                $params['prenom_search'] = $pattern;
-            }
-            $params['email_search'] = $pattern;
-            $params['telephone_search'] = $pattern;
-        }
-        if ($roleId !== null) {
-            $conditions[] = 'u.role_id = :role_id';
-            $params['role_id'] = $roleId;
-        }
-        if ($active !== null) {
-            $conditions[] = 'u.actif = :active';
-            $params['active'] = $active;
-        }
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
 
         $sql = '
             SELECT u.*, r.nom AS role_nom
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
         ';
-        if ($conditions !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
         }
         $sql .= " ORDER BY {$orderBy} {$orderDirection}, u.id ASC";
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params['limit'] = max(1, $limit);
+            $params['offset'] = max(0, $offset);
+        }
 
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
@@ -102,6 +87,27 @@ class Utilisateur extends BaseModel
         unset($user);
 
         return $users;
+    }
+
+    public function countWithRoleFilters(
+        string $search = '',
+        ?int $roleId = null,
+        ?int $active = null
+    ): int {
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
+        $sql = '
+            SELECT COUNT(*)
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+        ';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
     }
 
     /**
@@ -122,6 +128,39 @@ class Utilisateur extends BaseModel
         }
 
         return false;
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildListConditions(string $search, ?int $roleId, ?int $active): array
+    {
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $supportsPrenom = $this->supportsPrenom();
+            $nameSearch = $supportsPrenom
+                ? 'u.nom LIKE :nom_search OR u.prenom LIKE :prenom_search'
+                : 'u.nom LIKE :nom_search';
+            $conditions[] = "({$nameSearch} OR u.email LIKE :email_search OR COALESCE(u.telephone, '') LIKE :telephone_search)";
+            $pattern = '%' . $search . '%';
+            $params['nom_search'] = $pattern;
+            if ($supportsPrenom) {
+                $params['prenom_search'] = $pattern;
+            }
+            $params['email_search'] = $pattern;
+            $params['telephone_search'] = $pattern;
+        }
+        if ($roleId !== null) {
+            $conditions[] = 'u.role_id = :role_id';
+            $params['role_id'] = $roleId;
+        }
+        if ($active !== null) {
+            $conditions[] = 'u.actif = :active';
+            $params['active'] = $active;
+        }
+
+        return [implode(' AND ', $conditions), $params];
     }
 
     public function countActiveAdministrators(?int $exceptId = null): int

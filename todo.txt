@@ -37,10 +37,10 @@
 - [x] Tableau/liste des produits
 - [x] Liste des clients (écran à intégrer au flux principal)
 - [ ] Pagination (clients/produits/autres listes)
-- [ ] Recherche
-- [ ] Filtres
-- [ ] Tri par colonne
-- [ ] État "liste vide" avec message
+- [x] Recherche
+- [x] Filtres
+- [x] Tri par colonne
+- [x] État "liste vide" avec message
 - [ ] Éviter de tout charger d'un coup
 - [ ] Conserver filtres/recherche au retour
 
