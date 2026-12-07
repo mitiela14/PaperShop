@@ -74,21 +74,29 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 ## Étape 4 : Cahier des charges et note de recherche
 
-- [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Cahier des charges lu par les deux membres
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Accéder à la page de connexion / inscription | Oui | Oui | Oui | Oui |
+| Consulter la liste et le détail des clients, produits et commandes | Non | Oui | Oui | Oui |
+| Créer / modifier des clients et saisir des commandes | Non | Oui | Oui | Oui |
+| Créer / modifier / supprimer des produits et catégories | Non | Non | Oui | Oui |
+| Consulter le tableau de bord et les indicateurs | Non | Non | Oui | Oui |
+| Gérer les comptes utilisateurs, les rôles et les accès | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Comment stocker un mot de passe en sécurité ? | On ne garde jamais le mot de passe en clair. On le transforme avec une fonction de hachage faite pour ça, comme bcrypt, scrypt ou Argon2, qui ajoute aussi un sel automatiquement. En PHP, on peut utiliser `password_hash()` pour enregistrer le mot de passe et `password_verify()` pour le vérifier à la connexion. On évite les fonctions comme MD5 ou SHA-1, car elles sont trop rapides à deviner. | OWASP Password Storage Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html ; PHP — https://www.php.net/manual/fr/function.password-hash.php |
+| Session ou jeton : quelle différence ? | Avec une session, le serveur garde les informations de connexion et le navigateur garde juste un identifiant dans un cookie. Avec un jeton (par exemple un JWT), c’est le client qui envoie le jeton à chaque requête. La session est plus simple à gérer dans une application web PHP, surtout parce qu’on peut la supprimer facilement côté serveur. Le jeton est utile pour les API, mais il est plus compliqué à annuler avant son expiration. | MDN Sessions — https://developer.mozilla.org/fr/docs/Web/HTTP/Guides/Session ; RFC 7519 (JWT) — https://www.rfc-editor.org/rfc/rfc7519 |
+| Authentification et autorisation : quelle différence ? Où vérifier les droits ? | L’authentification, c’est vérifier qui est la personne (par exemple avec un login et un mot de passe). L’autorisation, c’est vérifier ce qu’elle a le droit de faire selon son rôle. On doit toujours vérifier les droits côté serveur sur chaque page ou action importante, et pas seulement cacher les boutons dans l’interface. | OWASP Authorization Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html ; MDN Auth — https://developer.mozilla.org/fr/docs/Web/Security/Authentication |
+| Pagination côté client ou côté serveur ? | La pagination côté client charge toutes les données d’un coup, puis les découpe dans le navigateur. C’est simple, mais ça devient lourd quand il y a beaucoup de lignes. La pagination côté serveur ne récupère qu’une partie des données à la fois (par exemple avec `LIMIT` et `OFFSET` en SQL). Pour notre projet, la pagination côté serveur est mieux adaptée. | MDN — https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Examples#pagination ; PostgreSQL LIMIT/OFFSET — https://www.postgresql.org/docs/current/queries-limit.html |
 
 ---
 
