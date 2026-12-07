@@ -80,9 +80,23 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 **Droits par rôle :**
 
-| Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
-|---|---|---|---|---|
-| … | … | … | … | … |
+| Fonctionnalités | Visiteur | Utilisateur | Gestionnaire | Administrateur |
+|---|:---:|:---:|:---:|:---:|
+| Consulter l'accueil | ✓ | ✓ | ✓ | ✓ |
+| S'inscrire | ✓ | - | - | - |
+| Se connecter | ✓ | ✓ | ✓ | ✓ |
+| Consulter les clients | - | ✓ | ✓ | ✓ |
+| Ajouter un client | - | ✓ | ✓ | ✓ |
+| Modifier un client | - | ✓ | ✓ | ✓ |
+| Supprimer un client | - | - | ✓ | ✓ |
+| Consulter les produits | ✓ | ✓ | ✓ | ✓ |
+| Gérer les produits | - | - | ✓ | ✓ |
+| Créer une commande | - | ✓ | ✓ | ✓ |
+| Consulter les commandes | - | ✓ | ✓ | ✓ |
+| Annuler une commande | - | - | ✓ | ✓ |
+| Consulter le tableau de bord | - | - | ✓ | ✓ |
+| Gérer les utilisateurs | - | - | - | ✓ |
+| Gérer les rôles | - | - | - | ✓ |
 
 **Pistes de recherche traitées :**
 
