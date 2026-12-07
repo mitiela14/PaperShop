@@ -16,18 +16,18 @@
 - [x] Rôles (admin, utilisateur/gestionnaire/client) définis
 - [x] Pages protégées selon le rôle (ex. catégories)
 - [ ] Routes d'API protégées (si API ajoutée)
-- [ ] Droits par action vérifiés partout (toutes les futures routes)
+- [x] Droits par action vérifiés partout (contrôles contrôleurs + garde globale des routes authentifiées)
 - [ ] Contrôle de propriété des données (accès aux données d'autrui par id)
 - [x] Contrôle côté serveur (pas seulement interface)
-- [ ] Vérifier qu'aucun rôle n'est accepté depuis le client
-- [ ] Protéger aussi les routes oubliées / nouvelles routes
+- [x] Vérifier qu'aucun rôle n'est accepté depuis le client (inscription force UTILISATEUR)
+- [x] Protéger aussi les routes oubliées / nouvelles routes (middleware global avant routage)
 
 ## 3. Navigation
 - [x] Routes (une adresse par écran) en place pour les écrans existants
 - [x] Page d'accueil
 - [ ] Menu principal clair
 - [ ] Fil d'Ariane
-- [ ] Page 404 personnalisée
+- [x] Page 404 personnalisée
 - [ ] Adapter le menu selon le rôle
 - [ ] Vérifier les liens morts / retours arrière
 - [ ] Gérer l'état perdu au rafraîchissement (filtres/formulaires)
