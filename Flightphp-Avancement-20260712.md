@@ -12,7 +12,7 @@
 | Membre 2 (nom, prénom) | nyandomm6-crypto |
 | ETU 2 (numéro étudiant du membre 2) | ETU004147 |
 | Contexte choisi (gargote, papeterie, autre) | papeterie |
-| Nom du projet | papeterie_ETU004226_ETU004147 |
+| Nom du projet | PaperShop |
 | Adresse du dépôt Git | https://github.com/mitiela14/PaperShop.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
@@ -26,8 +26,8 @@
 | 1 | Organisation du binôme | Terminé | 2026-12-07 |
 | 2 | Environnement installé | Terminé | 2026-12-07 |
 | 3 | Premier « Hello » avec Flight | Terminé | 2026-12-07 |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
-| 5 | Modèle de données et base SQLite | À faire | … |
+| 4 | Cahier des charges lu et note de recherche commencée | Termine | 2026-12-07 |
+| 5 | Modèle de données et base SQLite | Terminé | 2026-12-07 |
 | 6 | Première entité de bout en bout (clients) | À faire | … |
 | 7 | Authentification et rôles | À faire | … |
 | 8 | Maquettes et retours visuels | À faire | … |
