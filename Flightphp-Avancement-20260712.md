@@ -26,10 +26,10 @@
 | 1 | Organisation du binôme | Terminé | 2026-12-07 |
 | 2 | Environnement installé | Terminé | 2026-12-07 |
 | 3 | Premier « Hello » avec Flight | Terminé | 2026-12-07 |
-| 4 | Cahier des charges lu et note de recherche commencée | Termine | 2026-12-07 |
-| 5 | Modèle de données et base SQLite | Terminé | 2026-12-07 |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 2026-12-07 |
+| 5 | Modèle de données et base SQLite | En cours | 2026-12-07 |
+| 6 | Première entité de bout en bout (clients) | En cours | 2026-12-07 |
+| 7 | Authentification et rôles | En cours | 2026-12-07 |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
 
@@ -68,7 +68,7 @@
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée). Le bootstrap charge l'autoloader Composer, la config et les routes, puis Flight fait correspondre l'URL (`/`) à la route définie dans `app/config/routes.php`. La route appelle `HomeController::index()` qui rend la vue `app/views/welcome.php` et renvoie la réponse HTML.
+Le navigateur envoie une requête HTTP vers `index.php` à la racine (point d'entrée, avec `public/index.php` aussi possible selon le serveur). Le bootstrap charge l'autoloader Composer, la config et les routes, puis Flight fait correspondre l'URL (`/`) à la route définie dans `app/config/routes.php`. La route appelle `HomeController::index()` qui rend la vue `app/views/welcome.php` et renvoie la réponse HTML.
 
 ---
 
@@ -76,7 +76,7 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 - [x] Cahier des charges lu par les deux membres
 - [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
@@ -117,9 +117,11 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
-…
+Entités principales : `roles`, `utilisateurs` (clients + comptes), `points_vente`, `categories`, `produits`, `commandes`, `details_commandes`, puis les tables de stock/promo (`mouvements_stock`, `inventaires`, `promotions`, historiques). Chaque table utilise une clé primaire `id` auto-incrémentée et des clés étrangères vers les tables liées (ex. `utilisateurs.role_id`, `produits.categorie_id`, `commandes.client_id`).
 
-**Difficultés rencontrées :** …
+Choix importants : contraintes `UNIQUE` (email, référence produit, numéro commande...), contrôles `CHECK` (prix/quantités >= 0, statuts autorisés), et champs `actif` pour une suppression logique sur plusieurs entités (utilisateurs, produits, catégories, points de vente).
+
+**Difficultés rencontrées :** Adapter le schéma fourni pour le contexte papeterie et bien distinguer les rôles (admin/gestionnaire/utilisateur/client) sans casser les relations entre tables.
 
 ---
 
@@ -145,11 +147,11 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [x] | 2026-12-07 | ETU 1 |
+| Connexion avec mot de passe haché | [x] | 2026-12-07 | ETU 1 |
+| Déconnexion | [x] | 2026-12-07 | ETU 1 |
+| Protection des pages selon le rôle | [x] | 2026-12-07 | ETU 1 |
+| Contrôle des droits sur chaque route | [x] | 2026-12-07 | ETU 1 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
@@ -186,6 +188,9 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 2026-12-07 | 1h30 | Organisation du binôme, vérification de l'environnement (PHP/Composer/SQLite), initialisation du projet FlightPHP vierge et premier Hello fonctionnel | Lire le cahier des charges et commencer le modèle de données | Aucun |
+| 2026-12-07 | 2h00 | Lecture du cahier des charges, définition des rôles, début des pistes de recherche et mise en place du suivi | Finaliser le modèle de données et la base SQLite | Aucun |
+| 2026-12-07 | 2h30 | Mise en place du modèle de données (`schema.sql`, `seed.sql`), connexion PDO SQLite, premiers modèles et CRUD catégories | Continuer les écrans clients et l'authentification | Adaptation du schéma au contexte papeterie |
+| 2026-12-07 | 2h00 | Ajout des vues clients (liste/détail/formulaire), validation serveur côté client, mise en place de l'authentification (inscription/connexion/déconnexion) et protection des routes par rôle | Tester les parcours et finaliser l'entité clients de bout en bout | Vérifier le flux session + rôles sur toutes les routes |
 
 ---
 
@@ -193,8 +198,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | Création du dépôt, configuration Git, installation/vérification de l'environnement, initialisation FlightPHP |
-| Membre 2 | Choix du contexte (papeterie), vérification du fonctionnement local, relecture de la structure du projet |
+| Membre 1 | Création du dépôt, configuration Git, installation/vérification de l'environnement, initialisation FlightPHP,  rôles/droits, pistes de recherche, vues clients + validation serveur, authentification et contrôle d'accès par rôle |
+| Membre 2 | Choix du contexte (papeterie), vérification du fonctionnement local, base SQLite (schéma/seed), modèles, CRUD catégories|
 
 ---
 

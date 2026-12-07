@@ -7,6 +7,10 @@ $projectRoot = dirname(__DIR__, 2);
 
 require $projectRoot . $ds . 'vendor' . $ds . 'autoload.php';
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 $app = Flight::app();
 
 $config = require __DIR__ . $ds . 'config.php';

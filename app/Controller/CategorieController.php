@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Categorie;
+use App\Support\Auth;
 use Throwable;
 
 class CategorieController
@@ -18,15 +19,19 @@ class CategorieController
 
     public function index(): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR');
+
         \Flight::render('categories/index.php', [
             'categories' => $this->model->getAll('nom', 'ASC'),
-            'error' => null,
-            'success' => null,
+            'error' => Auth::flash('error'),
+            'success' => Auth::flash('success'),
         ]);
     }
 
     public function create(): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
         \Flight::render('categories/form.php', [
             'categorie' => null,
             'action' => '/categories',
@@ -36,6 +41,8 @@ class CategorieController
 
     public function store(): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
         $nom = trim((string) \Flight::request()->data->nom);
         $description = trim((string) \Flight::request()->data->description);
 
@@ -50,6 +57,7 @@ class CategorieController
                 'description' => $description !== '' ? $description : null,
                 'actif' => 1,
             ]);
+            Auth::flash('success', 'Catégorie ajoutée avec succès.');
             \Flight::redirect('/categories');
         } catch (Throwable $exception) {
             $this->renderForm(
@@ -62,8 +70,11 @@ class CategorieController
 
     public function edit(string $id): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
         $categorie = $this->model->find((int) $id);
         if ($categorie === null) {
+            Auth::flash('error', 'Catégorie introuvable.');
             \Flight::redirect('/categories');
             return;
         }
@@ -73,6 +84,8 @@ class CategorieController
 
     public function update(string $id): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
         $categoryId = (int) $id;
         $nom = trim((string) \Flight::request()->data->nom);
         $description = trim((string) \Flight::request()->data->description);
@@ -93,6 +106,7 @@ class CategorieController
                 'description' => $description !== '' ? $description : null,
                 'actif' => $actif,
             ]);
+            Auth::flash('success', 'Catégorie modifiée avec succès.');
             \Flight::redirect('/categories');
         } catch (Throwable $exception) {
             $this->renderForm(
@@ -105,10 +119,13 @@ class CategorieController
 
     public function delete(string $id): void
     {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
         try {
             $this->model->delete((int) $id);
+            Auth::flash('success', 'Catégorie supprimée.');
         } catch (Throwable $exception) {
-            // La suppression est bloquee si des produits utilisent cette categorie.
+            Auth::flash('error', 'Suppression impossible (catégorie peut-être utilisée).');
         }
 
         \Flight::redirect('/categories');
@@ -126,9 +143,9 @@ class CategorieController
     private function errorMessage(Throwable $exception): string
     {
         if (str_contains($exception->getMessage(), 'UNIQUE constraint')) {
-            return 'Cette categorie existe deja.';
+            return 'Cette catégorie existe déjà.';
         }
 
-        return 'Impossible d\'enregistrer la categorie.';
+        return 'Impossible d\'enregistrer la catégorie.';
     }
 }
