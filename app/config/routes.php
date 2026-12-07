@@ -2,13 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Controller\HomeController;
+use App\Controller\AuthController;
 use App\Controller\CategorieController;
+use App\Controller\HomeController;
 
 /** @var \flight\net\Router $router */
 
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/test-pdo', [HomeController::class, 'testPdo']);
+
+$router->get('/register', [AuthController::class, 'showRegister']);
+$router->post('/register', [AuthController::class, 'register']);
+$router->get('/login', [AuthController::class, 'showLogin']);
+$router->post('/login', [AuthController::class, 'login']);
+$router->post('/logout', [AuthController::class, 'logout']);
+
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);
 $router->post('/categories', [CategorieController::class, 'store']);
