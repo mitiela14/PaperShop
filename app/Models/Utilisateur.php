@@ -38,6 +38,60 @@ class Utilisateur extends BaseModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAllWithRoles(): array
+    {
+        $statement = $this->pdo->query('
+            SELECT u.*, r.nom AS role_nom
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            ORDER BY u.nom ASC, u.email ASC
+        ');
+
+        $users = $statement->fetchAll();
+        foreach ($users as &$user) {
+            unset($user['mot_de_passe']);
+        }
+        unset($user);
+
+        return $users;
+    }
+
+    public function supportsPrenom(): bool
+    {
+        $statement = $this->pdo->query('PRAGMA table_info("utilisateurs")');
+        foreach ($statement->fetchAll() as $column) {
+            if ($column['name'] === 'prenom') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function countActiveAdministrators(?int $exceptId = null): int
+    {
+        $sql = '
+            SELECT COUNT(*)
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            WHERE r.nom = :role AND u.actif = 1
+        ';
+        $params = ['role' => 'ADMINISTRATEUR'];
+
+        if ($exceptId !== null) {
+            $sql .= ' AND u.id != :id';
+            $params['id'] = $exceptId;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function emailExists(string $email, ?int $ignoreId = null): bool
     {
         $sql = 'SELECT id FROM utilisateurs WHERE email = :email';

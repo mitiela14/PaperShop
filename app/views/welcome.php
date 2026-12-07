@@ -35,6 +35,9 @@ $user = Auth::user();
 
             <div class="actions">
                 <a class="btn" href="/categories">Voir les catégories</a>
+                <?php if (($user['role_nom'] ?? '') === 'ADMINISTRATEUR'): ?>
+                    <a class="btn btn-secondary" href="/admin/utilisateurs">Gérer les utilisateurs</a>
+                <?php endif; ?>
                 <form method="post" action="/logout">
                     <button class="btn btn-secondary" type="submit">Se déconnecter</button>
                 </form>

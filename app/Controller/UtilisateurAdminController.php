@@ -1,0 +1,289 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Models\Role;
+use App\Models\Utilisateur;
+use App\Support\Auth;
+use PDOException;
+
+class UtilisateurAdminController
+{
+    private Utilisateur $utilisateurs;
+    private Role $roles;
+
+    public function __construct()
+    {
+        $this->utilisateurs = new Utilisateur();
+        $this->roles = new Role();
+    }
+
+    public function index(): void
+    {
+        $this->requireAdmin();
+
+        \Flight::render('admin/users/index.php', [
+            'users' => $this->utilisateurs->getAllWithRoles(),
+            'success' => Auth::flash('success'),
+            'error' => Auth::flash('error'),
+        ]);
+    }
+
+    public function create(): void
+    {
+        $this->requireAdmin();
+        $this->renderForm(null, [], []);
+    }
+
+    public function store(): void
+    {
+        $this->requireAdmin();
+        $data = $this->requestData();
+        $errors = $this->validate($data, null, true);
+
+        if ($errors !== []) {
+            $this->renderForm(null, $data, $errors);
+            return;
+        }
+
+        try {
+            $userData = [
+                'nom' => $data['nom'],
+                'email' => $data['email'],
+                'mot_de_passe' => password_hash($data['mot_de_passe'], PASSWORD_DEFAULT),
+                'telephone' => $data['telephone'] !== '' ? $data['telephone'] : null,
+                'adresse' => $data['adresse'] !== '' ? $data['adresse'] : null,
+                'role_id' => (int) $data['role_id'],
+                'actif' => 1,
+            ];
+            if ($this->utilisateurs->supportsPrenom()) {
+                $userData['prenom'] = $data['prenom'] !== '' ? $data['prenom'] : null;
+            }
+            $this->utilisateurs->create($userData);
+
+            Auth::flash('success', 'Le compte utilisateur a été créé.');
+            \Flight::redirect('/admin/utilisateurs');
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            $errors['global'] = 'Impossible de créer ce compte. Vérifiez les informations saisies.';
+            $this->renderForm(null, $data, $errors);
+        }
+    }
+
+    public function edit(string $id): void
+    {
+        $this->requireAdmin();
+        $user = $this->utilisateurs->find((int) $id);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        $this->renderForm($user, [], []);
+    }
+
+    public function update(string $id): void
+    {
+        $this->requireAdmin();
+        $userId = (int) $id;
+        $user = $this->utilisateurs->findWithRole($userId);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        $data = $this->requestData();
+        $errors = $this->validate($data, $userId, false);
+        $isSelf = Auth::id() === $userId;
+        $willRemainActiveAdmin = (int) $data['actif'] === 1
+            && $this->roleName((int) $data['role_id']) === 'ADMINISTRATEUR';
+
+        if ($isSelf && !$willRemainActiveAdmin) {
+            $errors['global'] = 'Vous ne pouvez pas désactiver votre compte ni retirer votre propre rôle administrateur.';
+        }
+
+        if (
+            (int) $user['actif'] === 1
+            && $user['role_nom'] === 'ADMINISTRATEUR'
+            && !$willRemainActiveAdmin
+            && $this->utilisateurs->countActiveAdministrators($userId) === 0
+        ) {
+            $errors['global'] = 'Le dernier administrateur actif ne peut pas être désactivé ou rétrogradé.';
+        }
+
+        if ($errors !== []) {
+            $this->renderForm(array_merge($user, $data), $data, $errors);
+            return;
+        }
+
+        $changes = [
+            'nom' => $data['nom'],
+            'email' => $data['email'],
+            'telephone' => $data['telephone'] !== '' ? $data['telephone'] : null,
+            'adresse' => $data['adresse'] !== '' ? $data['adresse'] : null,
+            'role_id' => (int) $data['role_id'],
+            'actif' => (int) $data['actif'],
+            'date_modification' => date('Y-m-d H:i:s'),
+        ];
+        if ($this->utilisateurs->supportsPrenom()) {
+            $changes['prenom'] = $data['prenom'] !== '' ? $data['prenom'] : null;
+        }
+
+        if ($data['mot_de_passe'] !== '') {
+            $changes['mot_de_passe'] = password_hash($data['mot_de_passe'], PASSWORD_DEFAULT);
+        }
+
+        try {
+            $this->utilisateurs->update($userId, $changes);
+            Auth::flash('success', 'Le compte utilisateur a été mis à jour.');
+            \Flight::redirect('/admin/utilisateurs');
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            $errors['global'] = 'Impossible de modifier ce compte. Vérifiez les informations saisies.';
+            $this->renderForm(array_merge($user, $data), $data, $errors);
+        }
+    }
+
+    public function toggleActive(string $id): void
+    {
+        $this->requireAdmin();
+        $userId = (int) $id;
+        $user = $this->utilisateurs->findWithRole($userId);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        $willBeActive = (int) $user['actif'] !== 1;
+        if (Auth::id() === $userId && !$willBeActive) {
+            Auth::flash('error', 'Vous ne pouvez pas désactiver votre propre compte.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        if (
+            !$willBeActive
+            && $user['role_nom'] === 'ADMINISTRATEUR'
+            && $this->utilisateurs->countActiveAdministrators($userId) === 0
+        ) {
+            Auth::flash('error', 'Le dernier administrateur actif ne peut pas être désactivé.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        $this->utilisateurs->update($userId, [
+            'actif' => $willBeActive ? 1 : 0,
+            'date_modification' => date('Y-m-d H:i:s'),
+        ]);
+
+        Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
+        \Flight::redirect('/admin/utilisateurs');
+    }
+
+    /**
+     * @param array<string, mixed>|null $user
+     * @param array<string, string> $data
+     * @param array<string, string> $errors
+     */
+    private function renderForm(?array $user, array $data, array $errors): void
+    {
+        \Flight::render('admin/users/form.php', [
+            'user' => $user,
+            'data' => $data,
+            'errors' => $errors,
+            'roles' => $this->roles->getAll('nom', 'ASC'),
+            'hasPrenom' => $this->utilisateurs->supportsPrenom(),
+            'action' => $user === null
+                ? '/admin/utilisateurs/nouveau'
+                : '/admin/utilisateurs/' . (int) $user['id'] . '/modifier',
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function requestData(): array
+    {
+        $request = \Flight::request()->data;
+
+        return [
+            'nom' => trim((string) $request->nom),
+            'prenom' => trim((string) $request->prenom),
+            'email' => trim((string) $request->email),
+            'telephone' => trim((string) $request->telephone),
+            'adresse' => trim((string) $request->adresse),
+            'role_id' => trim((string) $request->role_id),
+            'actif' => trim((string) ($request->actif ?? '1')),
+            'mot_de_passe' => (string) $request->mot_de_passe,
+            'mot_de_passe_confirmation' => (string) $request->mot_de_passe_confirmation,
+        ];
+    }
+
+    /**
+     * @param array<string, string> $data
+     * @return array<string, string>
+     */
+    private function validate(array $data, ?int $ignoreId, bool $passwordRequired): array
+    {
+        $errors = [];
+
+        if (mb_strlen($data['nom']) < 2) {
+            $errors['nom'] = 'Le nom doit contenir au moins 2 caractères.';
+        }
+        if ($data['prenom'] !== '' && mb_strlen($data['prenom']) < 2) {
+            $errors['prenom'] = 'Le prénom doit contenir au moins 2 caractères.';
+        }
+
+        if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Veuillez saisir une adresse email valide.';
+        } elseif ($this->utilisateurs->emailExists($data['email'], $ignoreId)) {
+            $errors['email'] = 'Cette adresse email est déjà utilisée.';
+        }
+
+        $roleId = filter_var($data['role_id'], FILTER_VALIDATE_INT);
+        if ($roleId === false || $this->roles->find((int) $roleId) === null) {
+            $errors['role_id'] = 'Veuillez sélectionner un rôle valide.';
+        }
+
+        if (!in_array($data['actif'], ['0', '1'], true)) {
+            $errors['actif'] = 'Veuillez sélectionner un état valide.';
+        }
+
+        if ($passwordRequired && $data['mot_de_passe'] === '') {
+            $errors['mot_de_passe'] = 'Le mot de passe est obligatoire.';
+        }
+        if ($data['mot_de_passe'] !== '' && mb_strlen($data['mot_de_passe']) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        }
+        if ($data['mot_de_passe'] !== $data['mot_de_passe_confirmation']) {
+            $errors['mot_de_passe_confirmation'] = 'La confirmation ne correspond pas au mot de passe.';
+        }
+
+        return $errors;
+    }
+
+    private function roleName(int $roleId): ?string
+    {
+        $role = $this->roles->find($roleId);
+        return $role === null ? null : (string) $role['nom'];
+    }
+
+    private function requireAdmin(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR');
+
+        $user = $this->utilisateurs->findWithRole((int) Auth::id());
+        if ($user === null || (int) $user['actif'] !== 1 || $user['role_nom'] !== 'ADMINISTRATEUR') {
+            \Flight::halt(403, 'Accès refusé.');
+            exit;
+        }
+    }
+}
