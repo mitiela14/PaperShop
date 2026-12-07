@@ -22,6 +22,7 @@ $user = Auth::user();
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/partials/nav.php'; ?>
 <main>
     <div class="card">
         <h1><?= htmlspecialchars($message ?? 'PaperShop', ENT_QUOTES, 'UTF-8') ?></h1>

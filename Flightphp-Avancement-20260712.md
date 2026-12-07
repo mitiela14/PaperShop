@@ -164,6 +164,10 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 ## Étape 8 : Maquettes et retours visuels
 
+- [x] Navigation principale partagée + fil d'Ariane sur les écrans catégories/produits/utilisateurs/clients (vue)
+- [x] Menu adapté selon le rôle
+
+
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
 - [ ] État « liste vide » présent

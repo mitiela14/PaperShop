@@ -19,6 +19,12 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/nav.php'; ?>
+<?php $breadcrumbs = [
+  ['label' => 'Accueil', 'href' => '/'],
+  ['label' => 'Clients', 'href' => '/clients'],
+  ['label' => 'Détail client'],
+]; require __DIR__ . '/../partials/breadcrumbs.php'; ?>
 <main>
     <p><a class="btn btn-secondary" href="/clients">← Retour à la liste</a></p>
 

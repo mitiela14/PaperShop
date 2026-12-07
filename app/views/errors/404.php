@@ -14,6 +14,7 @@
   </style>
 </head>
 <body>
+<?php if (file_exists(__DIR__ . '/../partials/nav.php')) { require __DIR__ . '/../partials/nav.php'; } ?>
 <main>
   <div class="card">
     <h1>Page introuvable</h1>
