@@ -13,7 +13,7 @@
 | ETU 2 (numéro étudiant du membre 2) | ETU004147 |
 | Contexte choisi (gargote, papeterie, autre) | papeterie |
 | Nom du projet | papeterie_ETU004226_ETU004147 |
-| Adresse du dépôt Git | … |
+| Adresse du dépôt Git | https://github.com/mitiela14/papeterie_ETU004226_ETU004147.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
