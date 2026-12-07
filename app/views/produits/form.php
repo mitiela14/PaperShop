@@ -23,6 +23,12 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/nav.php'; ?>
+<?php $breadcrumbs = [
+  ['label' => 'Accueil', 'href' => '/'],
+  ['label' => 'Produits', 'href' => '/produits'],
+  ['label' => ($product === null ? 'Nouveau produit' : 'Modifier le produit')],
+]; require __DIR__ . '/../partials/breadcrumbs.php'; ?>
 <main>
     <div class="card">
         <h1><?= $product === null ? 'Ajouter un produit' : 'Modifier le produit' ?></h1>

@@ -21,6 +21,12 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../../partials/nav.php'; ?>
+<?php $breadcrumbs = [
+  ['label' => 'Accueil', 'href' => '/'],
+  ['label' => 'Utilisateurs', 'href' => '/admin/utilisateurs'],
+  ['label' => ($user === null ? 'Créer un utilisateur' : 'Modifier un utilisateur')],
+]; require __DIR__ . '/../../partials/breadcrumbs.php'; ?>
 <main>
     <div class="card">
         <h1><?= $user === null ? 'Créer un utilisateur' : 'Modifier un utilisateur' ?></h1>

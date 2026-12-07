@@ -19,6 +19,12 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/nav.php'; ?>
+<?php $breadcrumbs = [
+  ['label' => 'Accueil', 'href' => '/'],
+  ['label' => 'Catégories', 'href' => '/categories'],
+  ['label' => ($categorie === null ? 'Nouvelle catégorie' : 'Modifier la catégorie')],
+]; require __DIR__ . '/../partials/breadcrumbs.php'; ?>
 <main>
     <h1><?= $categorie === null ? 'Ajouter une categorie' : 'Modifier la categorie' ?></h1>
 

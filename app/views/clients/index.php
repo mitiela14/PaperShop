@@ -26,6 +26,8 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/nav.php'; ?>
+<?php $breadcrumbs = [['label' => 'Accueil', 'href' => '/'], ['label' => 'Clients']]; require __DIR__ . '/../partials/breadcrumbs.php'; ?>
 <main>
     <div class="top">
         <div>
