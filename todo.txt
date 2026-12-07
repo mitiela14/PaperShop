@@ -3,13 +3,13 @@
 ## 1. Authentification
 - [x] Inscription
 - [x] Connexion et déconnexion
-- [ ] Mot de passe oublié
+- [x] Mot de passe oublié (demande + lien de réinitialisation)
 - [x] Session ou jeton (JWT) (session PHP mise en place)
-- [ ] Vérification de l'adresse e-mail
+- [x] Vérification de l'adresse e-mail (lien/token, vérification à l'ouverture)
 - [x] Mot de passe haché en base (password_hash / password_verify)
-- [ ] Jeton/réinitialisation avec date d'expiration
-- [ ] Message d'erreur de connexion non trop précis
-- [ ] Limite de tentatives de connexion
+- [x] Jeton/réinitialisation avec date d'expiration (usage unique)
+- [x] Message d'erreur de connexion non trop précis
+- [x] Limite de tentatives de connexion (verrouillage temporaire)
 - [ ] Secret/config sensible hors du code
 
 ## 2. Autorisation

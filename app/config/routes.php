@@ -18,6 +18,11 @@ $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->post('/logout', [AuthController::class, 'logout']);
+$router->get('/mot-de-passe-oublie', [AuthController::class, 'showForgotPassword']);
+$router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);
+$router->get('/reset-password', [AuthController::class, 'showResetPassword']);
+$router->post('/reset-password', [AuthController::class, 'resetPassword']);
+$router->get('/verification-email', [AuthController::class, 'verifyEmail']);
 
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);

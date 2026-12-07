@@ -191,6 +191,7 @@ Une ligne par séance de travail.
 | 2026-12-07 | 2h00 | Lecture du cahier des charges, définition des rôles, début des pistes de recherche et mise en place du suivi | Finaliser le modèle de données et la base SQLite | Aucun |
 | 2026-12-07 | 2h30 | Mise en place du modèle de données (`schema.sql`, `seed.sql`), connexion PDO SQLite, premiers modèles et CRUD catégories | Continuer les écrans clients et l'authentification | Adaptation du schéma au contexte papeterie |
 | 2026-12-07 | 2h00 | Ajout des vues clients (liste/détail/formulaire), validation serveur côté client, mise en place de l'authentification (inscription/connexion/déconnexion) et protection des routes par rôle | Tester les parcours et finaliser l'entité clients de bout en bout | Vérifier le flux session + rôles sur toutes les routes |
+| 2026-12-07 | 1h30 | Finalisation auth : mot de passe oublié/réinitialisation (token hashé, expiration, usage unique), vérification email par token, limitation tentatives de connexion, messages non révélateurs | Tester les flux auth complets et brancher l'envoi email réel | Liens de reset/vérification loggés en local (pas d'envoi SMTP) |
 
 ---
 
