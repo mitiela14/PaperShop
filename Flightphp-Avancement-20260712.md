@@ -12,8 +12,8 @@
 | Membre 2 (nom, prénom) | nyandomm6-crypto |
 | ETU 2 (numéro étudiant du membre 2) | ETU004147 |
 | Contexte choisi (gargote, papeterie, autre) | papeterie |
-| Nom du projet | papeterie_ETU004226_ETU004147 |
-| Adresse du dépôt Git | https://github.com/mitiela14/papeterie_ETU004226_ETU004147.git |
+| Nom du projet | PaperShop |
+| Adresse du dépôt Git | https://github.com/mitiela14/PaperShop |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -68,7 +68,7 @@
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée). Le bootstrap charge l'autoloader Composer, la config et les routes, puis Flight fait correspondre l'URL (`/`) à la route définie dans `app/config/routes.php`. La route appelle `HomeController::index()` qui rend la vue `app/views/welcome.php` et renvoie la réponse HTML.
+Le navigateur envoie une requête HTTP vers `index.php` à la racine (point d'entrée, avec un accès aussi possible via `public/index.php`). Le bootstrap charge l'autoloader Composer, la config et les routes, puis Flight fait correspondre l'URL (`/`) à la route définie dans `app/config/routes.php`. La route appelle `HomeController::index()` qui rend la vue `app/views/welcome.php` et renvoie la réponse HTML.
 
 ---
 
@@ -80,14 +80,23 @@ Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée)
 
 **Droits par rôle :**
 
-| Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
-|---|---|---|---|---|
-| Accéder à la page de connexion / inscription | Oui | Oui | Oui | Oui |
-| Consulter la liste et le détail des clients, produits et commandes | Non | Oui | Oui | Oui |
-| Créer / modifier des clients et saisir des commandes | Non | Oui | Oui | Oui |
-| Créer / modifier / supprimer des produits et catégories | Non | Non | Oui | Oui |
-| Consulter le tableau de bord et les indicateurs | Non | Non | Oui | Oui |
-| Gérer les comptes utilisateurs, les rôles et les accès | Non | Non | Non | Oui |
+| Fonctionnalités | Visiteur | Utilisateur | Gestionnaire | Administrateur |
+|---|:---:|:---:|:---:|:---:|
+| Consulter l'accueil | ✓ | ✓ | ✓ | ✓ |
+| S'inscrire | ✓ | - | - | - |
+| Se connecter | ✓ | ✓ | ✓ | ✓ |
+| Consulter les clients | - | ✓ | ✓ | ✓ |
+| Ajouter un client | - | ✓ | ✓ | ✓ |
+| Modifier un client | - | ✓ | ✓ | ✓ |
+| Supprimer un client | - | - | ✓ | ✓ |
+| Consulter les produits | ✓ | ✓ | ✓ | ✓ |
+| Gérer les produits | - | - | ✓ | ✓ |
+| Créer une commande | - | ✓ | ✓ | ✓ |
+| Consulter les commandes | - | ✓ | ✓ | ✓ |
+| Annuler une commande | - | - | ✓ | ✓ |
+| Consulter le tableau de bord | - | - | ✓ | ✓ |
+| Gérer les utilisateurs | - | - | - | ✓ |
+| Gérer les rôles | - | - | - | ✓ |
 
 **Pistes de recherche traitées :**
 
