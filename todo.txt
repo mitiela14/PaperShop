@@ -1,0 +1,114 @@
+# TODO - PaperShop (Besoins fondamentaux)
+
+## 1. Authentification
+- [x] Inscription
+- [x] Connexion et déconnexion
+- [ ] Mot de passe oublié
+- [x] Session ou jeton (JWT) (session PHP mise en place)
+- [ ] Vérification de l'adresse e-mail
+- [x] Mot de passe haché en base (password_hash / password_verify)
+- [ ] Jeton/réinitialisation avec date d'expiration
+- [ ] Message d'erreur de connexion non trop précis
+- [ ] Limite de tentatives de connexion
+- [ ] Secret/config sensible hors du code
+
+## 2. Autorisation
+- [x] Rôles (admin, utilisateur/gestionnaire/client) définis
+- [x] Pages protégées selon le rôle (ex. catégories)
+- [ ] Routes d'API protégées (si API ajoutée)
+- [ ] Droits par action vérifiés partout (toutes les futures routes)
+- [ ] Contrôle de propriété des données (accès aux données d'autrui par id)
+- [x] Contrôle côté serveur (pas seulement interface)
+- [ ] Vérifier qu'aucun rôle n'est accepté depuis le client
+- [ ] Protéger aussi les routes oubliées / nouvelles routes
+
+## 3. Navigation
+- [x] Routes (une adresse par écran) en place pour les écrans existants
+- [x] Page d'accueil
+- [ ] Menu principal clair
+- [ ] Fil d'Ariane
+- [ ] Page 404 personnalisée
+- [ ] Adapter le menu selon le rôle
+- [ ] Vérifier les liens morts / retours arrière
+- [ ] Gérer l'état perdu au rafraîchissement (filtres/formulaires)
+
+## 4. Liste
+- [x] Tableau/liste des catégories
+- [x] Tableau/liste des produits
+- [ ] Liste des clients (écran à intégrer au flux principal)
+- [ ] Pagination (clients/produits/autres listes)
+- [ ] Recherche
+- [ ] Filtres
+- [ ] Tri par colonne
+- [ ] État "liste vide" avec message
+- [ ] Éviter de tout charger d'un coup
+- [ ] Conserver filtres/recherche au retour
+
+## 5. Détail
+- [ ] Fiche détail client
+- [ ] Fiche détail produit
+- [ ] Fiche détail commande
+- [ ] Afficher les informations principales
+- [ ] Afficher les données liées (sans N+1)
+- [ ] Historique des actions/modifications (si prévu)
+- [ ] Actions possibles selon le rôle
+- [ ] Retour vers la liste
+- [ ] Gérer un identifiant inexistant (404 / message clair)
+- [ ] Ne pas exposer de données sensibles
+
+## 6. Formulaire
+- [x] Formulaire catégories (création/modification)
+- [x] Formulaire produits (création/modification)
+- [x] Formulaire inscription
+- [x] Formulaire connexion
+- [x] Validation côté serveur (catégories/produits/auth/clients-validator)
+- [x] Messages d'erreur
+- [ ] Champs typés/contraintes cohérents partout
+- [ ] Valeurs par défaut pertinentes
+- [ ] Bouton annuler / retour cohérent partout
+- [ ] Empêcher le double envoi (token/PRG/désactivation)
+- [ ] Conserver la saisie après erreur (tous les formulaires)
+
+## 7. Suppression
+- [x] Confirmation avant suppression (catégories/clients côté vues)
+- [ ] Suppression logique (actif/inactif) selon les entités
+- [ ] Suppression définitive (seulement si nécessaire)
+- [ ] Corbeille / restauration (optionnel selon besoin)
+- [ ] Journal de l'action de suppression
+- [ ] Vérifier les données liées avant suppression (orphelins/cascade)
+- [ ] Contrôle de droit sur chaque suppression
+
+## 8. Tableau de bord
+- [ ] Indicateurs clés (chiffres métier)
+- [ ] Graphiques simples
+- [ ] Filtre par période
+- [ ] Alertes (stock faible, etc.)
+- [ ] Raccourcis vers les actions principales
+- [ ] Vérifier cohérence des totaux avec les listes
+- [ ] Afficher la date/source des chiffres
+
+## 9. Profil et paramètres
+- [ ] Page profil utilisateur
+- [ ] Modification des informations personnelles
+- [ ] Changement de mot de passe (avec vérification de l'ancien)
+- [ ] Préférences utilisateur
+- [ ] Langue (si nécessaire)
+- [ ] Notifications
+- [ ] Vérification en cas de changement d'e-mail
+- [ ] Empêcher la modification du rôle depuis le profil
+
+## 10. Retour utilisateur
+- [x] Messages de succès (certaines pages)
+- [x] Messages d'erreur (certaines pages)
+- [ ] Indicateur de chargement
+- [ ] État "liste vide" sur toutes les listes
+- [ ] Notifications (flash/globales) cohérentes sur toute l'app
+- [ ] Ne jamais afficher d'erreur technique brute
+- [ ] Éviter les messages qui disparaissent trop vite
+- [ ] Ne pas utiliser la couleur seule pour signaler un état
+
+## Suivi projet (à faire ensuite)
+- [ ] Intégrer l'entité clients de bout en bout (routes/controller/modèle + vues)
+- [ ] Ajouter la page 404 FlightPHP
+- [ ] Ajouter les tests de sécurité (accès interdit par rôle/id)
+- [ ] Mettre à jour Flightphp-Avancement-20260712.md au fur et à mesure
