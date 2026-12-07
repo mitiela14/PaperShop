@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Categorie;
+use App\Support\Auth;
 
 class HomeController
 {
@@ -17,6 +18,8 @@ class HomeController
 
     public function testPdo(): void
     {
+        Auth::requireRole('ADMINISTRATEUR');
+
         try {
             $pdo = \Flight::app()->get('db');
             if (!$pdo instanceof \PDO) {

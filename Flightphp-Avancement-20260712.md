@@ -155,7 +155,10 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+- Route admin protégée côté serveur (`/admin/*` + contrôleur). Un utilisateur non admin reçoit 403.
+- Routes applicatives protégées par garde globale (redirection login si non connecté) + contrôles de rôle dans les contrôleurs.
+- `/test-pdo` réservé ADMINISTRATEUR (plus exposé publiquement).
+- À compléter : test manuel “changer l'id dans l'URL” quand les fiches détail/édition par propriétaire seront en place.
 
 ---
 
