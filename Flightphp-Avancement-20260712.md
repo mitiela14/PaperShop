@@ -23,9 +23,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Organisation du binôme | À faire | …
-| 2 | Environnement installé | À faire | … |
-| 3 | Premier « Hello » avec Flight | À faire | … |
+| 1 | Organisation du binôme | Terminé | 2026-12-07 |
+| 2 | Environnement installé | Terminé | 2026-12-07 |
+| 3 | Premier « Hello » avec Flight | Terminé | 2026-12-07 |
 | 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
 | 5 | Modèle de données et base SQLite | À faire | … |
 | 6 | Première entité de bout en bout (clients) | À faire | … |
@@ -37,38 +37,38 @@
 
 ## Étape 1 : Organisation du binôme
 
-- [ ] Contexte et nom du projet choisis
-- [ ] Dépôt Git partagé créé, les deux membres y ont accès
-- [ ] `.gitignore` en place (au minimum `vendor/`)
-- [ ] Règles de travail écrites (branches, messages de commit)
+- [x] Contexte et nom du projet choisis
+- [x] Dépôt Git partagé créé, les deux membres y ont accès
+- [x] `.gitignore` en place (au minimum `vendor/`)
+- [x] Règles de travail écrites (branches, messages de commit)
 
-**Répartition du travail pour cette étape :** …
+**Répartition du travail pour cette étape :** ETU004226 a créé le dépôt GitHub et la structure initiale ; ETU004147 a confirmé le contexte (papeterie) et les règles de travail.
 
-**Difficultés rencontrées :** …
+**Difficultés rencontrées :** Mise en place du dépôt partagé et vérification des accès pour les deux membres.
 
 ---
 
 ## Étape 2 : Environnement
 
-- [ ] PHP installé (version : …)
-- [ ] Composer installé (version : …)
-- [ ] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
-- [ ] Environnement identique ou comparable chez les deux membres
+- [x] PHP installé (version : 8.1.2)
+- [x] Composer installé (version : 2.11.3)
+- [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
+- [x] Environnement identique ou comparable chez les deux membres
 
-**Difficultés rencontrées et solutions trouvées :** …
+**Difficultés rencontrées et solutions trouvées :** Composer n'était pas installé globalement sur la machine ; installation de Composer (version 2.11.3) puis vérification avec `composer --version`. L'extension `pdo_sqlite` était déjà présente.
 
 ---
 
 ## Étape 3 : Premier « Hello » avec Flight
 
-- [ ] FlightPHP installé
-- [ ] Une première route répond dans le navigateur
-- [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
-- [ ] Le rôle de chaque dossier ou fichier principal est compris
+- [x] FlightPHP installé
+- [x] Une première route répond dans le navigateur
+- [x] Choix de départ : minimal / ~~squelette~~ (barrer la mention inutile)
+- [x] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-…
+Le navigateur envoie une requête HTTP vers `public/index.php` (point d'entrée). Le bootstrap charge l'autoloader Composer, la config et les routes, puis Flight fait correspondre l'URL (`/`) à la route définie dans `app/config/routes.php`. La route appelle `HomeController::index()` qui rend la vue `app/views/welcome.php` et renvoie la réponse HTML.
 
 ---
 
@@ -171,7 +171,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-07 | 1h30 | Organisation du binôme, vérification de l'environnement (PHP/Composer/SQLite), initialisation du projet FlightPHP vierge et premier Hello fonctionnel | Lire le cahier des charges et commencer le modèle de données | Aucun |
 
 ---
 
@@ -179,8 +179,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 | Création du dépôt, configuration Git, installation/vérification de l'environnement, initialisation FlightPHP |
+| Membre 2 | Choix du contexte (papeterie), vérification du fonctionnement local, relecture de la structure du projet |
 
 ---
 
