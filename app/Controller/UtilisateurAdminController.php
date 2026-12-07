@@ -24,10 +24,60 @@ class UtilisateurAdminController
     {
         $this->requireAdmin();
 
+        $query = \Flight::request()->query;
+        $search = trim((string) $query->q);
+        $roleRaw = trim((string) $query->role_id);
+        $activeRaw = trim((string) $query->actif);
+        $sort = trim((string) ($query->sort ?? 'nom'));
+        $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $roleId = null;
+        $active = null;
+        $filterError = null;
+
+        if ($roleRaw !== '') {
+            $parsedRoleId = filter_var($roleRaw, FILTER_VALIDATE_INT);
+            if (
+                $parsedRoleId === false
+                || $parsedRoleId < 1
+                || $this->roles->find((int) $parsedRoleId) === null
+            ) {
+                $filterError = 'Le rôle sélectionné est invalide.';
+                $roleRaw = '';
+            } else {
+                $roleId = (int) $parsedRoleId;
+            }
+        }
+
+        if ($activeRaw !== '') {
+            if (!in_array($activeRaw, ['0', '1'], true)) {
+                $filterError = 'Le filtre d’état sélectionné est invalide.';
+                $activeRaw = '';
+            } else {
+                $active = (int) $activeRaw;
+            }
+        }
+
+        $allowedSorts = ['nom', 'email', 'role', 'actif', 'date_creation'];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $filterError = 'La colonne de tri sélectionnée est invalide.';
+            $sort = 'nom';
+        }
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens du tri sélectionné est invalide.';
+            $direction = 'asc';
+        }
+
+        $flashError = Auth::flash('error');
         \Flight::render('admin/users/index.php', [
-            'users' => $this->utilisateurs->getAllWithRoles(),
+            'users' => $this->utilisateurs->searchWithRoles($search, $roleId, $active, $sort, $direction),
+            'roles' => $this->roles->getAll('nom', 'ASC'),
             'success' => Auth::flash('success'),
-            'error' => Auth::flash('error'),
+            'error' => $filterError ?? $flashError,
+            'search' => $search,
+            'roleFilter' => $roleRaw,
+            'activeFilter' => $activeRaw,
+            'sort' => $sort,
+            'direction' => $direction,
         ]);
     }
 

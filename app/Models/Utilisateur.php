@@ -41,15 +41,60 @@ class Utilisateur extends BaseModel
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getAllWithRoles(): array
+    public function searchWithRoles(
+        string $search = '',
+        ?int $roleId = null,
+        ?int $active = null,
+        string $sort = 'nom',
+        string $direction = 'asc'
+    ): array
     {
-        $statement = $this->pdo->query('
+        $sortColumns = [
+            'nom' => 'u.nom',
+            'email' => 'u.email',
+            'role' => 'r.nom',
+            'actif' => 'u.actif',
+            'date_creation' => 'u.date_creation',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
+        $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $nameSearch = $this->supportsPrenom()
+                ? "u.nom LIKE :nom_search OR u.prenom LIKE :prenom_search"
+                : 'u.nom LIKE :nom_search';
+            $conditions[] = "({$nameSearch} OR u.email LIKE :email_search OR COALESCE(u.telephone, '') LIKE :telephone_search)";
+            $pattern = '%' . $search . '%';
+            $params['nom_search'] = $pattern;
+            if ($this->supportsPrenom()) {
+                $params['prenom_search'] = $pattern;
+            }
+            $params['email_search'] = $pattern;
+            $params['telephone_search'] = $pattern;
+        }
+        if ($roleId !== null) {
+            $conditions[] = 'u.role_id = :role_id';
+            $params['role_id'] = $roleId;
+        }
+        if ($active !== null) {
+            $conditions[] = 'u.actif = :active';
+            $params['active'] = $active;
+        }
+
+        $sql = '
             SELECT u.*, r.nom AS role_nom
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
-            ORDER BY u.nom ASC, u.email ASC
-        ');
+        ';
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= " ORDER BY {$orderBy} {$orderDirection}, u.id ASC";
 
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
         $users = $statement->fetchAll();
         foreach ($users as &$user) {
             unset($user['mot_de_passe']);
@@ -57,6 +102,14 @@ class Utilisateur extends BaseModel
         unset($user);
 
         return $users;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAllWithRoles(): array
+    {
+        return $this->searchWithRoles();
     }
 
     public function supportsPrenom(): bool
