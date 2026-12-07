@@ -46,13 +46,13 @@ class AuthController
         }
 
         if ($this->utilisateurs->emailExists($old['email'])) {
-            $errors['email'] = 'Cet email est déjà utilisé.';
+            $errors['global'] = "Impossible de créer le compte avec ces informations.";
             $this->renderRegister($errors, $old);
             return;
         }
 
         try {
-            $this->utilisateurs->createUser([
+            $userId = $this->utilisateurs->createUser([
                 'nom' => $old['nom'],
                 'prenom' => $old['prenom'],
                 'email' => $old['email'],
@@ -60,7 +60,11 @@ class AuthController
                 'role_nom' => 'UTILISATEUR',
             ]);
 
-            Auth::flash('success', 'Inscription réussie. Vous pouvez maintenant vous connecter.');
+            $verificationToken = $this->utilisateurs->createEmailVerificationToken($userId);
+            $link = $this->baseUrl() . '/verification-email?token=' . urlencode($verificationToken);
+            error_log('[PaperShop] Lien de vérification email pour ' . $old['email'] . ' : ' . $link);
+
+            Auth::flash('success', 'Inscription réussie. Vérifiez votre email pour activer votre compte (lien de démo dans les logs serveur).');
             \Flight::redirect('/login');
         } catch (Throwable $exception) {
             $errors['global'] = "Impossible de créer le compte pour le moment.";
@@ -109,18 +113,30 @@ class AuthController
         }
 
         $user = $this->utilisateurs->findByEmail($email);
+        $genericError = 'Identifiants invalides ou compte indisponible.';
+
+        if ($user !== null && $this->utilisateurs->isLocked($user)) {
+            $errors['global'] = $genericError;
+            $this->renderLogin($errors, $old);
+            return;
+        }
+
         if ($user === null || !password_verify($password, (string) $user['mot_de_passe'])) {
-            $errors['global'] = 'Email ou mot de passe incorrect.';
+            if ($user !== null) {
+                $this->utilisateurs->recordFailedLogin((int) $user['id'], (int) ($user['login_attempts'] ?? 0));
+            }
+            $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
         }
 
         if ((int) ($user['actif'] ?? 0) !== 1) {
-            $errors['global'] = 'Ce compte est désactivé.';
+            $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
         }
 
+        $this->utilisateurs->clearLoginAttempts((int) $user['id']);
         Auth::login($user);
         \Flight::redirect('/');
     }
@@ -130,6 +146,138 @@ class AuthController
         Auth::logout();
         Auth::start();
         Auth::flash('success', 'Vous êtes déconnecté.');
+        \Flight::redirect('/login');
+    }
+
+    public function showForgotPassword(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        \Flight::render('auth/forgot-password.php', [
+            'errors' => [],
+            'old' => ['email' => ''],
+            'success' => Auth::flash('success'),
+            'debugLink' => Auth::flash('debug_link'),
+        ]);
+    }
+
+    public function forgotPassword(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        $email = trim((string) \Flight::request()->data->email);
+        $old = ['email' => $email];
+        $errors = [];
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Veuillez saisir un email valide.';
+            \Flight::render('auth/forgot-password.php', [
+                'errors' => $errors,
+                'old' => $old,
+                'success' => null,
+                'debugLink' => null,
+            ]);
+            return;
+        }
+
+        $user = $this->utilisateurs->findByEmail($email);
+        if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
+            $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 60);
+            $link = $this->baseUrl() . '/reset-password?token=' . urlencode($token);
+            error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
+            // Dev convenience: show link only in local/dev context.
+            Auth::flash('debug_link', $link);
+        }
+
+        Auth::flash('success', 'Si un compte correspond à cet email, un lien de réinitialisation a été envoyé.');
+        \Flight::redirect('/mot-de-passe-oublie');
+    }
+
+    public function showResetPassword(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        $token = trim((string) (\Flight::request()->query->token ?? ''));
+        $record = $token !== '' ? $this->utilisateurs->findValidPasswordResetToken($token) : null;
+
+        \Flight::render('auth/reset-password.php', [
+            'errors' => [],
+            'token' => $token,
+            'valid' => $record !== null,
+            'success' => null,
+        ]);
+    }
+
+    public function resetPassword(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        $token = trim((string) \Flight::request()->data->token);
+        $password = (string) \Flight::request()->data->mot_de_passe;
+        $confirmation = (string) \Flight::request()->data->mot_de_passe_confirmation;
+        $record = $token !== '' ? $this->utilisateurs->findValidPasswordResetToken($token) : null;
+        $errors = [];
+
+        if ($record === null) {
+            $errors['global'] = 'Ce lien de réinitialisation est invalide ou expiré.';
+        }
+
+        if (mb_strlen($password) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        }
+
+        if ($confirmation === '' || $password !== $confirmation) {
+            $errors['mot_de_passe_confirmation'] = 'La confirmation ne correspond pas au mot de passe.';
+        }
+
+        if ($errors !== []) {
+            \Flight::render('auth/reset-password.php', [
+                'errors' => $errors,
+                'token' => $token,
+                'valid' => $record !== null,
+                'success' => null,
+            ]);
+            return;
+        }
+
+        $userId = (int) $record['utilisateur_id'];
+        $this->utilisateurs->updatePassword($userId, password_hash($password, PASSWORD_DEFAULT));
+        $this->utilisateurs->consumePasswordResetToken((int) $record['id']);
+        $this->utilisateurs->clearLoginAttempts($userId);
+
+        Auth::flash('success', 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.');
+        \Flight::redirect('/login');
+    }
+
+    public function verifyEmail(): void
+    {
+        $token = trim((string) (\Flight::request()->query->token ?? ''));
+        $record = $token !== '' ? $this->utilisateurs->findValidEmailVerificationToken($token) : null;
+
+        if ($record === null) {
+            Auth::start();
+            Auth::flash('error', 'Lien de vérification invalide ou expiré.');
+            \Flight::redirect('/login');
+            return;
+        }
+
+        $this->utilisateurs->markEmailVerified((int) $record['utilisateur_id']);
+        $this->utilisateurs->consumeEmailVerificationToken((int) $record['id']);
+
+        Auth::start();
+        Auth::flash('success', 'Adresse email vérifiée. Vous pouvez vous connecter.');
         \Flight::redirect('/login');
     }
 
@@ -208,5 +356,18 @@ class AuthController
             'success' => null,
             'error' => null,
         ]);
+    }
+
+    private function baseUrl(): string
+    {
+        $request = \Flight::request();
+        $scheme = (!empty($request->scheme) ? $request->scheme : 'http');
+        $host = $request->host ?? ($_SERVER['HTTP_HOST'] ?? 'localhost:8000');
+        $base = rtrim((string) (\Flight::get('flight.base_url') ?? ''), '/');
+        if ($base === '/') {
+            $base = '';
+        }
+
+        return $scheme . '://' . $host . $base;
     }
 }

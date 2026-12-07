@@ -32,6 +32,43 @@ $pdo = new PDO(
     ]
 );
 $pdo->exec('PRAGMA foreign_keys = ON');
+
+$pdo->exec("CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    utilise_le DATETIME,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+)");
+$pdo->exec("CREATE TABLE IF NOT EXISTS verifications_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    verifie_le DATETIME,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+)");
+$pdo->exec("CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id)");
+$pdo->exec("CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id)");
+
+$columns = $pdo->query("PRAGMA table_info('utilisateurs')")->fetchAll();
+$hasEmailVerifie = false;
+$hasResetAttempts = false;
+foreach ($columns as $col) {
+    if (($col['name'] ?? '') === 'email_verifie_le') { $hasEmailVerifie = true; }
+    if (($col['name'] ?? '') === 'login_attempts') { $hasResetAttempts = true; }
+}
+if (!$hasEmailVerifie) {
+    $pdo->exec("ALTER TABLE utilisateurs ADD COLUMN email_verifie_le DATETIME");
+}
+if (!$hasResetAttempts) {
+    $pdo->exec("ALTER TABLE utilisateurs ADD COLUMN login_attempts INTEGER NOT NULL DEFAULT 0");
+    $pdo->exec("ALTER TABLE utilisateurs ADD COLUMN locked_until DATETIME");
+}
+
 $app->set('db', $pdo);
 
 $app->set('flight.base_url', $config['app']['base_url'] ?? '/');

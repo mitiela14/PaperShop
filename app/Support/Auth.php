@@ -99,8 +99,7 @@ class Auth
     public static function requireLogin(): void
     {
         if (!self::check()) {
-            self::start();
-            $_SESSION['flash_error'] = 'Vous devez vous connecter pour accéder à cette page.';
+            self::flash('error', 'Vous devez vous connecter pour accéder à cette page.');
             \Flight::redirect('/login');
             exit;
         }

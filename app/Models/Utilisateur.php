@@ -139,4 +139,137 @@ class Utilisateur extends BaseModel
             'actif' => 1,
         ]);
     }
+
+    public function isLocked(array $user): bool
+    {
+        $lockedUntil = $user['locked_until'] ?? null;
+        if (!is_string($lockedUntil) || $lockedUntil === '') {
+            return false;
+        }
+
+        return strtotime($lockedUntil) > time();
+    }
+
+    public function recordFailedLogin(int $userId, int $attempts): void
+    {
+        $newAttempts = $attempts + 1;
+        $lockedUntil = null;
+        if ($newAttempts >= 5) {
+            $lockedUntil = date('Y-m-d H:i:s', time() + 15 * 60);
+        }
+
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET login_attempts = :attempts, locked_until = :locked_until WHERE id = :id');
+        $statement->execute([
+            'attempts' => $newAttempts,
+            'locked_until' => $lockedUntil,
+            'id' => $userId,
+        ]);
+    }
+
+    public function clearLoginAttempts(int $userId): void
+    {
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET login_attempts = 0, locked_until = NULL WHERE id = :id');
+        $statement->execute(['id' => $userId]);
+    }
+
+    public function updatePassword(int $userId, string $passwordHash): void
+    {
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET mot_de_passe = :mot_de_passe WHERE id = :id');
+        $statement->execute([
+            'mot_de_passe' => $passwordHash,
+            'id' => $userId,
+        ]);
+    }
+
+    public function markEmailVerified(int $userId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE utilisateurs SET email_verifie_le = COALESCE(email_verifie_le, datetime('now')) WHERE id = :id");
+        $statement->execute(['id' => $userId]);
+    }
+
+    public function createPasswordResetToken(int $userId, int $ttlMinutes = 60): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $token);
+        $expiresAt = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
+
+        $this->pdo->prepare('DELETE FROM reinitialisations_mot_de_passe WHERE utilisateur_id = :id OR expire_le < datetime("now") OR utilise_le IS NOT NULL')
+            ->execute(['id' => $userId]);
+
+        $statement = $this->pdo->prepare('INSERT INTO reinitialisations_mot_de_passe (utilisateur_id, token_hash, expire_le) VALUES (:utilisateur_id, :token_hash, :expire_le)');
+        $statement->execute([
+            'utilisateur_id' => $userId,
+            'token_hash' => $hash,
+            'expire_le' => $expiresAt,
+        ]);
+
+        return $token;
+    }
+
+    public function findValidPasswordResetToken(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $statement = $this->pdo->prepare('
+            SELECT pr.*, u.email
+            FROM reinitialisations_mot_de_passe pr
+            INNER JOIN utilisateurs u ON u.id = pr.utilisateur_id
+            WHERE pr.token_hash = :hash
+              AND pr.utilise_le IS NULL
+              AND pr.expire_le >= datetime("now")
+            LIMIT 1
+        ');
+        $statement->execute(['hash' => $hash]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    public function consumePasswordResetToken(int $tokenId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE reinitialisations_mot_de_passe SET utilise_le = datetime('now') WHERE id = :id AND utilise_le IS NULL");
+        $statement->execute(['id' => $tokenId]);
+    }
+
+    public function createEmailVerificationToken(int $userId, int $ttlHours = 48): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $token);
+        $expiresAt = date('Y-m-d H:i:s', time() + ($ttlHours * 3600));
+
+        $this->pdo->prepare('DELETE FROM verifications_email WHERE utilisateur_id = :id OR expire_le < datetime("now") OR verifie_le IS NOT NULL')
+            ->execute(['id' => $userId]);
+
+        $statement = $this->pdo->prepare('INSERT INTO verifications_email (utilisateur_id, token_hash, expire_le) VALUES (:utilisateur_id, :token_hash, :expire_le)');
+        $statement->execute([
+            'utilisateur_id' => $userId,
+            'token_hash' => $hash,
+            'expire_le' => $expiresAt,
+        ]);
+
+        return $token;
+    }
+
+    public function findValidEmailVerificationToken(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $statement = $this->pdo->prepare('
+            SELECT v.*, u.email
+            FROM verifications_email v
+            INNER JOIN utilisateurs u ON u.id = v.utilisateur_id
+            WHERE v.token_hash = :hash
+              AND v.verifie_le IS NULL
+              AND v.expire_le >= datetime("now")
+            LIMIT 1
+        ');
+        $statement->execute(['hash' => $hash]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    public function consumeEmailVerificationToken(int $tokenId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE verifications_email SET verifie_le = datetime('now') WHERE id = :id AND verifie_le IS NULL");
+        $statement->execute(['id' => $tokenId]);
+    }
 }

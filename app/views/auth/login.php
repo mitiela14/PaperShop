@@ -608,7 +608,7 @@
               <input type="checkbox" name="remember">
               <span>Se souvenir de moi</span>
             </label>
-            <span class="forgot" style="opacity:.75;">Mot de passe oublié ?</span>
+            <a class="forgot" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
           </div>
 
           <button type="submit" class="btn-primary">Se connecter</button>
