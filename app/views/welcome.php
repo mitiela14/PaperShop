@@ -34,8 +34,12 @@ $user = Auth::user();
             </p>
 
             <div class="actions">
-                <a class="btn" href="/categories">Voir les catégories</a>
-                <a class="btn" href="/produits">Voir les produits</a>
+                <?php if (in_array(($user['role_nom'] ?? ''), ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR'], true)): ?>
+                    <a class="btn" href="/categories">Voir les catégories</a>
+                <?php endif; ?>
+                <?php if (in_array(($user['role_nom'] ?? ''), ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT'], true)): ?>
+                    <a class="btn" href="/produits">Voir les produits</a>
+                <?php endif; ?>
                 <?php if (($user['role_nom'] ?? '') === 'ADMINISTRATEUR'): ?>
                     <a class="btn btn-secondary" href="/admin/utilisateurs">Gérer les utilisateurs</a>
                 <?php endif; ?>
