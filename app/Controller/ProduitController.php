@@ -24,11 +24,75 @@ class ProduitController
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
 
+        $query = \Flight::request()->query;
+        $search = trim((string) $query->q);
+        $categoryRaw = trim((string) $query->categorie);
+        $activeRaw = trim((string) $query->actif);
+        $lowStockRaw = trim((string) $query->stock_bas);
+        $sort = trim((string) ($query->sort ?? 'nom'));
+        $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $categoryId = null;
+        $active = null;
+        $filterError = null;
+
+        if ($categoryRaw !== '') {
+            $parsedCategoryId = filter_var($categoryRaw, FILTER_VALIDATE_INT);
+            if (
+                $parsedCategoryId === false
+                || $parsedCategoryId < 1
+                || $this->categories->find((int) $parsedCategoryId) === null
+            ) {
+                $filterError = 'La catégorie sélectionnée est invalide.';
+                $categoryRaw = '';
+            } else {
+                $categoryId = (int) $parsedCategoryId;
+            }
+        }
+
+        if ($activeRaw !== '') {
+            if (!in_array($activeRaw, ['0', '1'], true)) {
+                $filterError = 'Le filtre d’état sélectionné est invalide.';
+                $activeRaw = '';
+            } else {
+                $active = (int) $activeRaw;
+            }
+        }
+
+        if ($lowStockRaw !== '' && $lowStockRaw !== '1') {
+            $filterError = 'Le filtre de stock sélectionné est invalide.';
+            $lowStockRaw = '';
+        }
+
+        $allowedSorts = ['reference', 'nom', 'categorie', 'prix_vente', 'quantite_stock', 'actif'];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $filterError = 'La colonne de tri sélectionnée est invalide.';
+            $sort = 'nom';
+        }
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens du tri sélectionné est invalide.';
+            $direction = 'asc';
+        }
+
+        $flashError = Auth::flash('error');
         \Flight::render('produits/index.php', [
-            'produits' => $this->produits->getAllWithCategory(),
+            'produits' => $this->produits->searchWithCategory(
+                $search,
+                $categoryId,
+                $active,
+                $lowStockRaw === '1',
+                $sort,
+                $direction
+            ),
+            'categories' => $this->categories->getAll('nom', 'ASC'),
             'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
             'success' => Auth::flash('success'),
-            'error' => Auth::flash('error'),
+            'error' => $filterError ?? $flashError,
+            'search' => $search,
+            'categoryFilter' => $categoryRaw,
+            'activeFilter' => $activeRaw,
+            'lowStockFilter' => $lowStockRaw,
+            'sort' => $sort,
+            'direction' => $direction,
         ]);
     }
 

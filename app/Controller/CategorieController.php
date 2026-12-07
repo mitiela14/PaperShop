@@ -21,9 +21,42 @@ class CategorieController
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR');
 
+        $query = \Flight::request()->query;
+        $search = trim((string) $query->q);
+        $activeRaw = trim((string) $query->actif);
+        $sort = trim((string) ($query->sort ?? 'nom'));
+        $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $active = null;
+        $filterError = null;
+
+        if ($activeRaw !== '') {
+            if (!in_array($activeRaw, ['0', '1'], true)) {
+                $filterError = 'Le filtre d’état sélectionné est invalide.';
+                $activeRaw = '';
+            } else {
+                $active = (int) $activeRaw;
+            }
+        }
+
+        $allowedSorts = ['id', 'nom', 'date_creation', 'actif'];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $filterError = 'La colonne de tri sélectionnée est invalide.';
+            $sort = 'nom';
+        }
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens du tri sélectionné est invalide.';
+            $direction = 'asc';
+        }
+
+        $flashError = Auth::flash('error');
         \Flight::render('categories/index.php', [
-            'categories' => $this->model->getAll('nom', 'ASC'),
-            'error' => Auth::flash('error'),
+            'categories' => $this->model->search($search, $active, $sort, $direction),
+            'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
+            'search' => $search,
+            'activeFilter' => $activeRaw,
+            'sort' => $sort,
+            'direction' => $direction,
+            'error' => $filterError ?? $flashError,
             'success' => Auth::flash('success'),
         ]);
     }

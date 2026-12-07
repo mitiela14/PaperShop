@@ -16,9 +16,15 @@
         .message, .error { margin: 16px 0; padding: 11px 13px; border-radius: 5px; }
         .message { background: #e8f5e9; color: #2e7d32; }
         .error { background: #ffebee; color: #b71c1c; }
+        .filters { margin-top: 18px; padding: 14px; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px #ddd; }
+        .filters form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+        .filters label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .filters input, .filters select { min-width: 150px; padding: 8px; border: 1px solid #bbb; border-radius: 5px; }
         table { width: 100%; margin-top: 20px; border-collapse: collapse; background: #fff; }
         th, td { padding: 11px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: middle; }
         th { background: #e9eef3; }
+        th a { color: inherit; text-decoration: none; }
+        th a:hover { text-decoration: underline; }
         .muted { color: #666; }
         form { margin: 0; }
     </style>
@@ -40,21 +46,75 @@
         <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
 
+    <?php
+    $sortQuery = ['q' => $search, 'role_id' => $roleFilter, 'actif' => $activeFilter];
+    $sortLink = static function (string $column) use ($sortQuery, $sort, $direction): string {
+        $query = $sortQuery;
+        $query['sort'] = $column;
+        $query['dir'] = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
+        return '/admin/utilisateurs?' . http_build_query($query);
+    };
+    $sortIndicator = static function (string $column) use ($sort, $direction): string {
+        if ($sort !== $column) {
+            return '↕';
+        }
+        return $direction === 'asc' ? '↑' : '↓';
+    };
+    ?>
+    <div class="filters">
+        <form method="get" action="/admin/utilisateurs">
+            <div>
+                <label for="q">Recherche</label>
+                <input id="q" name="q" type="search" placeholder="Nom, email, téléphone"
+                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+            </div>
+            <div>
+                <label for="role_id">Rôle</label>
+                <select id="role_id" name="role_id">
+                    <option value="">Tous les rôles</option>
+                    <?php foreach ($roles as $role): ?>
+                        <option value="<?= (int) $role['id'] ?>" <?= $roleFilter === (string) $role['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($role['nom'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="actif">État</label>
+                <select id="actif" name="actif">
+                    <option value="">Tous</option>
+                    <option value="1" <?= $activeFilter === '1' ? 'selected' : '' ?>>Actif</option>
+                    <option value="0" <?= $activeFilter === '0' ? 'selected' : '' ?>>Désactivé</option>
+                </select>
+            </div>
+            <div>
+                <button class="btn" type="submit">Rechercher</button>
+                <a class="btn secondary" href="/admin/utilisateurs">Réinitialiser</a>
+            </div>
+            <input type="hidden" name="sort" value="<?= htmlspecialchars($sort, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="dir" value="<?= htmlspecialchars($direction, ENT_QUOTES, 'UTF-8') ?>">
+        </form>
+    </div>
+
     <table>
         <thead>
         <tr>
-            <th>Nom</th>
-            <th>Email</th>
-            <th>Rôle</th>
+            <th aria-sort="<?= $sort === 'nom' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('nom'), ENT_QUOTES, 'UTF-8') ?>">Nom <?= $sortIndicator('nom') ?></a></th>
+            <th aria-sort="<?= $sort === 'email' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('email'), ENT_QUOTES, 'UTF-8') ?>">Email <?= $sortIndicator('email') ?></a></th>
+            <th aria-sort="<?= $sort === 'role' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('role'), ENT_QUOTES, 'UTF-8') ?>">Rôle <?= $sortIndicator('role') ?></a></th>
             <th>Téléphone</th>
-            <th>État</th>
-            <th>Créé le</th>
+            <th aria-sort="<?= $sort === 'actif' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('actif'), ENT_QUOTES, 'UTF-8') ?>">État <?= $sortIndicator('actif') ?></a></th>
+            <th aria-sort="<?= $sort === 'date_creation' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('date_creation'), ENT_QUOTES, 'UTF-8') ?>">Créé le <?= $sortIndicator('date_creation') ?></a></th>
             <th>Actions</th>
         </tr>
         </thead>
         <tbody>
         <?php if ($users === []): ?>
-            <tr><td colspan="7">Aucun utilisateur trouvé.</td></tr>
+            <tr><td colspan="7">
+                <?= $search === '' && $roleFilter === '' && $activeFilter === ''
+                    ? 'Aucun utilisateur enregistré pour le moment.'
+                    : 'Aucun utilisateur ne correspond à ces critères. Modifiez la recherche ou réinitialisez les filtres.' ?>
+            </td></tr>
         <?php else: ?>
             <?php foreach ($users as $user): ?>
                 <tr>

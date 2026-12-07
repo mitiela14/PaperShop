@@ -15,15 +15,59 @@ class Produit extends BaseModel
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getAllWithCategory(): array
+    public function searchWithCategory(
+        string $search = '',
+        ?int $categoryId = null,
+        ?int $active = null,
+        bool $lowStock = false,
+        string $sort = 'nom',
+        string $direction = 'asc'
+    ): array
     {
-        $statement = $this->pdo->query('
+        $sortColumns = [
+            'reference' => 'p.reference',
+            'nom' => 'p.nom',
+            'categorie' => 'c.nom',
+            'prix_vente' => 'p.prix_vente',
+            'quantite_stock' => 'p.quantite_stock',
+            'actif' => 'p.actif',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
+        $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $conditions[] = '(p.reference LIKE :search_reference OR p.nom LIKE :search_name OR c.nom LIKE :search_category)';
+            $searchPattern = '%' . $search . '%';
+            $params['search_reference'] = $searchPattern;
+            $params['search_name'] = $searchPattern;
+            $params['search_category'] = $searchPattern;
+        }
+        if ($categoryId !== null) {
+            $conditions[] = 'p.categorie_id = :category_id';
+            $params['category_id'] = $categoryId;
+        }
+        if ($active !== null) {
+            $conditions[] = 'p.actif = :active';
+            $params['active'] = $active;
+        }
+        if ($lowStock) {
+            $conditions[] = 'p.quantite_stock <= p.seuil_alerte';
+        }
+
+        $sql = '
             SELECT p.*, c.nom AS categorie_nom
             FROM produits p
             INNER JOIN categories c ON c.id = p.categorie_id
-            ORDER BY p.nom ASC
-        ');
+        ';
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= " ORDER BY {$orderBy} {$orderDirection}, p.id ASC";
 
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
         return $statement->fetchAll();
     }
 
