@@ -1,6 +1,6 @@
-# papeterie_ETU004226_ETU004147
+# PaperShop
 
-Projet FlightPHP (squelette vierge) - contexte papeterie.
+Projet FlightPHP (squelette vierge) - contexte papeterie (PaperShop).
 
 ## Prérequis
 - PHP 8+
