@@ -25,17 +25,17 @@
 ## 3. Navigation
 - [x] Routes (une adresse par écran) en place pour les écrans existants
 - [x] Page d'accueil
-- [ ] Menu principal clair
-- [ ] Fil d'Ariane
+- [x] Menu principal clair (navigation partagée)
+- [x] Fil d'Ariane (écrans principaux)
 - [x] Page 404 personnalisée
-- [ ] Adapter le menu selon le rôle
+- [x] Adapter le menu selon le rôle
 - [ ] Vérifier les liens morts / retours arrière
 - [ ] Gérer l'état perdu au rafraîchissement (filtres/formulaires)
 
 ## 4. Liste
 - [x] Tableau/liste des catégories
 - [x] Tableau/liste des produits
-- [x] Liste des clients (écran à intégrer au flux principal)
+- [ ] Liste des clients (écran à intégrer au flux principal, routes/controller manquants)
 - [ ] Pagination (clients/produits/autres listes)
 - [ ] Recherche
 - [ ] Filtres
