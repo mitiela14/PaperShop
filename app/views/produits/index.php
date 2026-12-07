@@ -16,9 +16,17 @@
         .message, .error { margin: 16px 0; padding: 11px 13px; border-radius: 5px; }
         .message { background: #e8f5e9; color: #2e7d32; }
         .error { background: #ffebee; color: #b71c1c; }
+        .filters { margin-top: 18px; padding: 14px; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px #ddd; }
+        .filters form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+        .filters label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .filters input[type="search"], .filters select { min-width: 150px; padding: 8px; border: 1px solid #bbb; border-radius: 5px; }
+        .filters .check { display: flex; gap: 7px; align-items: center; padding-bottom: 9px; }
+        .filters .check label { margin: 0; }
         table { width: 100%; margin-top: 20px; border-collapse: collapse; background: #fff; }
         th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: middle; }
         th { background: #e9eef3; }
+        th a { color: inherit; text-decoration: none; }
+        th a:hover { text-decoration: underline; }
         .muted { color: #666; }
         form { margin: 0; }
     </style>
@@ -42,21 +50,84 @@
         <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
 
+    <?php
+    $sortQuery = [
+        'q' => $search,
+        'categorie' => $categoryFilter,
+        'actif' => $activeFilter,
+        'stock_bas' => $lowStockFilter,
+    ];
+    $sortLink = static function (string $column) use ($sortQuery, $sort, $direction): string {
+        $query = $sortQuery;
+        $query['sort'] = $column;
+        $query['dir'] = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
+        return '/produits?' . http_build_query($query);
+    };
+    $sortIndicator = static function (string $column) use ($sort, $direction): string {
+        if ($sort !== $column) {
+            return '↕';
+        }
+        return $direction === 'asc' ? '↑' : '↓';
+    };
+    ?>
+    <div class="filters">
+        <form method="get" action="/produits">
+            <div>
+                <label for="q">Recherche</label>
+                <input id="q" name="q" type="search" placeholder="Nom, référence, catégorie"
+                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+            </div>
+            <div>
+                <label for="categorie">Catégorie</label>
+                <select id="categorie" name="categorie">
+                    <option value="">Toutes</option>
+                    <?php foreach ($categories as $category): ?>
+                        <option value="<?= (int) $category['id'] ?>" <?= $categoryFilter === (string) $category['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($category['nom'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="actif">État</label>
+                <select id="actif" name="actif">
+                    <option value="">Tous</option>
+                    <option value="1" <?= $activeFilter === '1' ? 'selected' : '' ?>>Actif</option>
+                    <option value="0" <?= $activeFilter === '0' ? 'selected' : '' ?>>Désactivé</option>
+                </select>
+            </div>
+            <div class="check">
+                <input id="stock_bas" name="stock_bas" type="checkbox" value="1" <?= $lowStockFilter === '1' ? 'checked' : '' ?>>
+                <label for="stock_bas">Stock bas</label>
+            </div>
+            <div>
+                <button class="btn" type="submit">Rechercher</button>
+                <a class="btn secondary" href="/produits">Réinitialiser</a>
+            </div>
+            <input type="hidden" name="sort" value="<?= htmlspecialchars($sort, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="dir" value="<?= htmlspecialchars($direction, ENT_QUOTES, 'UTF-8') ?>">
+        </form>
+    </div>
+
     <table>
         <thead>
         <tr>
-            <th>Référence</th>
-            <th>Produit</th>
-            <th>Catégorie</th>
-            <th>Prix de vente</th>
-            <th>Stock</th>
-            <th>État</th>
+            <th aria-sort="<?= $sort === 'reference' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('reference'), ENT_QUOTES, 'UTF-8') ?>">Référence <?= $sortIndicator('reference') ?></a></th>
+            <th aria-sort="<?= $sort === 'nom' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('nom'), ENT_QUOTES, 'UTF-8') ?>">Produit <?= $sortIndicator('nom') ?></a></th>
+            <th aria-sort="<?= $sort === 'categorie' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('categorie'), ENT_QUOTES, 'UTF-8') ?>">Catégorie <?= $sortIndicator('categorie') ?></a></th>
+            <th aria-sort="<?= $sort === 'prix_vente' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('prix_vente'), ENT_QUOTES, 'UTF-8') ?>">Prix de vente <?= $sortIndicator('prix_vente') ?></a></th>
+            <th aria-sort="<?= $sort === 'quantite_stock' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('quantite_stock'), ENT_QUOTES, 'UTF-8') ?>">Stock <?= $sortIndicator('quantite_stock') ?></a></th>
+            <th aria-sort="<?= $sort === 'actif' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('actif'), ENT_QUOTES, 'UTF-8') ?>">État <?= $sortIndicator('actif') ?></a></th>
             <?php if ($canManage): ?><th>Actions</th><?php endif; ?>
         </tr>
         </thead>
         <tbody>
         <?php if ($produits === []): ?>
-            <tr><td colspan="<?= $canManage ? 7 : 6 ?>">Aucun produit trouvé.</td></tr>
+            <tr><td colspan="<?= $canManage ? 7 : 6 ?>">
+                <?= $search === '' && $categoryFilter === '' && $activeFilter === '' && $lowStockFilter === ''
+                    ? 'Aucun produit enregistré pour le moment.'
+                    : 'Aucun produit ne correspond à ces critères. Modifiez la recherche ou réinitialisez les filtres.' ?>
+            </td></tr>
         <?php else: ?>
             <?php foreach ($produits as $product): ?>
                 <tr>

@@ -35,7 +35,7 @@
 ## 4. Liste
 - [x] Tableau/liste des catégories
 - [x] Tableau/liste des produits
-- [ ] Liste des clients (écran à intégrer au flux principal)
+- [x] Liste des clients (écran à intégrer au flux principal)
 - [ ] Pagination (clients/produits/autres listes)
 - [ ] Recherche
 - [ ] Filtres
