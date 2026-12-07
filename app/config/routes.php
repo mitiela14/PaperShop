@@ -34,6 +34,7 @@ $router->post('/categories/@id/supprimer', [CategorieController::class, 'delete'
 $router->get('/admin/utilisateurs', [UtilisateurAdminController::class, 'index']);
 $router->get('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'create']);
 $router->post('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'store']);
+$router->get('/admin/utilisateurs/@id', [UtilisateurAdminController::class, 'show']);
 $router->get('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'edit']);
 $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'update']);
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);

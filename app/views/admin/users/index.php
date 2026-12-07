@@ -129,6 +129,7 @@
                     <td><?= htmlspecialchars($user['date_creation'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                     <td>
                         <div class="actions">
+                            <a class="btn" href="/admin/utilisateurs/<?= (int) $user['id'] ?>">Voir</a>
                             <a class="btn secondary" href="/admin/utilisateurs/<?= (int) $user['id'] ?>/modifier">Modifier</a>
                             <form method="post" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/etat"
                                   onsubmit="return confirm('<?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?> ce compte ?');">

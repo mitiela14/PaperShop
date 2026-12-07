@@ -109,6 +109,23 @@ class UtilisateurAdminController
         $this->renderForm(null, [], []);
     }
 
+    public function show(string $id): void
+    {
+        $this->requireAdmin();
+        $user = $this->utilisateurs->findWithRole((int) $id);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        unset($user['mot_de_passe']);
+        \Flight::render('admin/users/detail.php', [
+            'user' => $user,
+        ]);
+    }
+
     public function store(): void
     {
         $this->requireAdmin();
