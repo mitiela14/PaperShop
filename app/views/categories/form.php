@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $categorie === null ? 'Nouvelle categorie' : 'Modifier une categorie' ?> - PaperShop</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: #f4f6f8; color: #222; }
+        main { max-width: 640px; margin: 40px auto; padding: 0 20px; }
+        form { padding: 24px; border-radius: 8px; background: white; box-shadow: 0 2px 8px #ddd; }
+        label { display: block; margin-bottom: 6px; font-weight: bold; }
+        input, textarea { width: 100%; box-sizing: border-box; margin-bottom: 16px; padding: 10px;
+            border: 1px solid #bbb; border-radius: 5px; }
+        .error { padding: 10px; border-radius: 5px; background: #ffebee; color: #b71c1c; }
+        .actions { display: flex; gap: 10px; }
+        .button { display: inline-block; border: 0; border-radius: 5px; padding: 10px 14px;
+            background: #1769aa; color: white; text-decoration: none; cursor: pointer; }
+        .secondary { background: #607d8b; }
+    </style>
+</head>
+<body>
+<main>
+    <h1><?= $categorie === null ? 'Ajouter une categorie' : 'Modifier la categorie' ?></h1>
+
+    <?php if (!empty($error)): ?>
+        <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
+
+    <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
+        <label for="nom">Nom *</label>
+        <input id="nom" name="nom" type="text" maxlength="255" required
+               value="<?= htmlspecialchars($categorie['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="4"><?= htmlspecialchars($categorie['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+
+        <?php if ($categorie !== null): ?>
+            <label for="actif">Etat</label>
+            <select id="actif" name="actif">
+                <option value="1" <?= (int) ($categorie['actif'] ?? 1) === 1 ? 'selected' : '' ?>>Active</option>
+                <option value="0" <?= (int) ($categorie['actif'] ?? 1) === 0 ? 'selected' : '' ?>>Inactive</option>
+            </select>
+        <?php endif; ?>
+
+        <div class="actions">
+            <button class="button" type="submit">Enregistrer</button>
+            <a class="button secondary" href="/categories">Annuler</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
