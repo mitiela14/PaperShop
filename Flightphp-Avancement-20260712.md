@@ -113,7 +113,7 @@ Le navigateur envoie une requête HTTP vers `index.php` à la racine (point d'en
 - [x] Fichier `schema.sql` écrit
 - [x] Fichier `seed.sql` avec des données de démonstration
 - [x] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
@@ -129,7 +129,7 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
+| Liste | [x] | 2026-12-07 | ETU 2 |
 | Pagination | [ ] | … | … |
 | Détail | [ ] | … | … |
 | Page 404 pour un identifiant inexistant | [ ] | … | … |
