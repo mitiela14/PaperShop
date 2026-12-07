@@ -11,6 +11,25 @@ $app = Flight::app();
 
 $config = require __DIR__ . $ds . 'config.php';
 
+$databaseConfig = $config['database'];
+$databasePath = $databaseConfig['file_path'];
+
+if (!is_file($databasePath)) {
+    throw new RuntimeException("Base SQLite introuvable : {$databasePath}");
+}
+
+$pdo = new PDO(
+    'sqlite:' . $databasePath,
+    null,
+    null,
+    [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]
+);
+$pdo->exec('PRAGMA foreign_keys = ON');
+$app->set('db', $pdo);
+
 $app->set('flight.base_url', $config['app']['base_url'] ?? '/');
 $app->set('flight.views.path', $projectRoot . $ds . 'app' . $ds . 'views');
 
