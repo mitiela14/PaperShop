@@ -73,6 +73,10 @@ $app->set('db', $pdo);
 
 $app->set('flight.base_url', $config['app']['base_url'] ?? '/');
 $app->set('flight.views.path', $projectRoot . $ds . 'app' . $ds . 'views');
+$app->map('accessDenied', static function (string $message) use ($app): void {
+    $html = $app->view()->fetch('errors/403.php', ['message' => $message]);
+    $app->halt(403, $html);
+});
 
 $router = $app->router();
 require __DIR__ . $ds . 'routes.php';
