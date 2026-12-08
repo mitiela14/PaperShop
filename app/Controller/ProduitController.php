@@ -123,6 +123,23 @@ class ProduitController
         $this->renderForm(null, [], []);
     }
 
+    public function show(string $id): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
+
+        $product = $this->produits->findWithCategory((int) $id);
+        if ($product === null) {
+            Auth::flash('error', 'Produit introuvable.');
+            \Flight::redirect('/produits');
+            return;
+        }
+
+        \Flight::render('produits/detail.php', [
+            'product' => $product,
+            'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
+        ]);
+    }
+
     public function store(): void
     {
         $this->requireManager();

@@ -130,7 +130,7 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Liste | [x] | 2026-12-07 | ETU 2 |
-| Pagination | [ ] | … | … |
+| Pagination | [x] | 2026-12-08 | ETU 2 |
 | Détail | [ ] | … | … |
 | Page 404 pour un identifiant inexistant | [ ] | … | … |
 | Formulaire de création avec validation côté serveur | [ ] | … | … |

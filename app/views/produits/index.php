@@ -136,7 +136,7 @@
                 <tr>
                     <td><?= htmlspecialchars($product['reference'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td>
-                        <strong><?= htmlspecialchars($product['nom'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        <strong><a href="/produits/<?= (int) $product['id'] ?>"><?= htmlspecialchars($product['nom'], ENT_QUOTES, 'UTF-8') ?></a></strong>
                         <?php if (!empty($product['description'])): ?>
                             <br><span class="muted"><?= htmlspecialchars($product['description'], ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
