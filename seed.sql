@@ -32,3 +32,7 @@ VALUES
 ('Client', 'PaperShop', 'client@papershop.mg', '$2y$10$mBMlsQImq6TiV1ZzSNu8eupwAGk/GtiXf5CWpX6bfAyFvpLYl2/1G', '0340000004', 'Antananarivo', (SELECT id FROM roles WHERE nom = 'CLIENT'), 1);
 
 COMMIT;
+
+
+insert into points_vente (nom, adresse, telephone, actif ,code ) values
+('Point de vente Antananarivo', 'Lot II A 123, Antananarivo', '0340000005', 1, 'p001');
