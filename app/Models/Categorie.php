@@ -50,4 +50,11 @@ class Categorie extends BaseModel
 
         return $statement->fetchAll();
     }
+
+    public function countProduits(int $categoryId): int
+    {
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :id');
+        $statement->execute(['id' => $categoryId]);
+        return (int) $statement->fetchColumn();
+    }
 }
