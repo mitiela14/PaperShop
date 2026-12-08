@@ -17,7 +17,8 @@ class Categorie extends BaseModel
         string $sort = 'nom',
         string $direction = 'asc',
         ?int $limit = null,
-        int $offset = 0
+        int $offset = 0,
+        bool $withDeleted = false
     ): array {
         $sortColumns = [
             'id' => 'id',
@@ -27,7 +28,7 @@ class Categorie extends BaseModel
         ];
         $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
         $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
-        [$where, $params] = $this->buildListConditions($search, $active);
+        [$where, $params] = $this->buildListConditions($search, $active, $withDeleted);
 
         $sql = 'SELECT * FROM categories';
         if ($where !== '') {
@@ -47,9 +48,9 @@ class Categorie extends BaseModel
         return $statement->fetchAll();
     }
 
-    public function countWithFilters(string $search = '', ?int $active = null): int
+    public function countWithFilters(string $search = '', ?int $active = null, bool $withDeleted = false): int
     {
-        [$where, $params] = $this->buildListConditions($search, $active);
+        [$where, $params] = $this->buildListConditions($search, $active, $withDeleted);
         $sql = 'SELECT COUNT(*) FROM categories';
         if ($where !== '') {
             $sql .= ' WHERE ' . $where;
@@ -64,10 +65,13 @@ class Categorie extends BaseModel
     /**
      * @return array{0: string, 1: array<string, mixed>}
      */
-    private function buildListConditions(string $search, ?int $active): array
+    private function buildListConditions(string $search, ?int $active, bool $withDeleted = false): array
     {
         $conditions = [];
         $params = [];
+        if (!$withDeleted) {
+            $conditions[] = 'deleted_at IS NULL';
+        }
         if ($search !== '') {
             $conditions[] = "(nom LIKE :nom_search OR COALESCE(description, '') LIKE :description_search)";
             $pattern = '%' . $search . '%';
@@ -84,7 +88,7 @@ class Categorie extends BaseModel
 
     public function nomExists(string $nom, ?int $ignoreId = null): bool
     {
-        $sql = 'SELECT COUNT(*) FROM categories WHERE nom = :nom';
+        $sql = 'SELECT COUNT(*) FROM categories WHERE nom = :nom AND deleted_at IS NULL';
         $params = ['nom' => $nom];
         if ($ignoreId !== null) {
             $sql .= ' AND id <> :id';
@@ -99,8 +103,29 @@ class Categorie extends BaseModel
 
     public function countProduits(int $categoryId): int
     {
-        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :id');
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :id AND deleted_at IS NULL');
         $statement->execute(['id' => $categoryId]);
         return (int) $statement->fetchColumn();
+    }
+
+    public function softDelete(int $categoryId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE categories SET deleted_at = :deleted_at, actif = 0 WHERE id = :id AND deleted_at IS NULL"
+        );
+
+        return $statement->execute([
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'id' => $categoryId,
+        ]);
+    }
+
+    public function restore(int $categoryId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE categories SET deleted_at = NULL WHERE id = :id AND deleted_at IS NOT NULL"
+        );
+
+        return $statement->execute(['id' => $categoryId]);
     }
 }

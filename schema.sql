@@ -403,10 +403,7 @@ ON historique_actions(date_action);
 
 
 -- =====================================================
--- FIN DE PAPERGEST
--- =====================================================
--- =====================================================
--- 18B. TOKENS AUTHENTIFICATION (RESET / VERIFICATION)
+-- 20. TOKENS AUTHENTIFICATION (RESET / VERIFICATION)
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
@@ -432,6 +429,14 @@ CREATE TABLE IF NOT EXISTS verifications_email (
 CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
 
+-- Authentification / utilisateurs
+ALTER TABLE utilisateurs ADD COLUMN prenom TEXT;
+ALTER TABLE utilisateurs ADD COLUMN deleted_at DATETIME;
+--
+-- Soft delete métier (étape 5)
+ALTER TABLE categories ADD COLUMN deleted_at DATETIME;
+ALTER TABLE produits ADD COLUMN deleted_at DATETIME;
 
-ALTER TABLE utilisateurs
-ADD COLUMN prenom TEXT;
+-- =====================================================
+-- FIN DE PAPERGEST
+-- =====================================================

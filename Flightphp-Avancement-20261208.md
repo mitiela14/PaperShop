@@ -131,15 +131,21 @@
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+- **Entités concernées (soft delete)** : `categories`, `produits`, `utilisateurs` (colonne `deleted_at` ajoutée dans `schema.sql`). La « suppression normale » côté UI/appelle `deleted_at = NOW()` et désactive l’enregistrement (`actif = 0`) pour les catégories/produits/utilisateurs ; la suppression SQL physique reste disponible uniquement en suppression définitive et réservée aux **administrateurs**.
+- **Listes/recherches** : tous les filtres/listes métier (`Categorie::search/countWithFilters`, `Produit::searchWithCategory/countWithCategoryFilters`, `Utilisateur::searchWithRoles/countWithRoleFilters`, recherches par email) excluent `deleted_at IS NULL`. Les sélections liées (ex. clients actifs, catégories dans les formulaires) continuent d’utiliser les requêtes existantes mais les enregistrements supprimés logiquement ne remontent plus car filtrés côté requêtes métier concernées ; en pratique, les formulaires de création n’affichent pas les éléments soft-deleted.
+- **Données liées (blocage par défaut)** :
+  - **Catégories** : suppression logique autorisée uniquement si **aucun produit non supprimé** n’y est rattaché (`countProduits` sur `deleted_at IS NULL`) ; sinon message explicite invitant à désactiver. La **suppression définitive** (admin) est bloquée tant qu’il existe encore des produits liés (non supprimés). Pas de cascade automatique.
+  - **Produits** : suppression logique (`deleted_at`) sans suppression en base des lignes de commande/inventaire historiques ; les **commandes/lignes** (`details_commandes`) et **mouvements/inventaires** conservent leurs données (intégrité historique). Aucune cascade destructive.
+  - **Utilisateurs** : suppression logique ; on empêche de supprimer son **propre compte** et de supprimer le **dernier administrateur actif** (logique conservée). Les commandes restent rattachées via `client_id`/`utilisateur_id` (historique) : pas de cascade ni anonymisation forcée dans cette étape (à documenter comme choix assumé).
+- **Historique** : les actions sont journalisées (`supprimer_logique`, `supprimer_definitif`) dans `historique_actions` lorsque applicable.
 
 ---
 

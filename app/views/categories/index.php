@@ -113,11 +113,22 @@
                                 <?= \App\Support\Csrf::field() ?>
                                 <button class="secondary" type="submit"><?= (int) $categorie['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?></button>
                             </form>
-                            <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer"
-                                  onsubmit="return confirm('Supprimer définitivement cette catégorie ? Cette action est irréversible.');">
-                                <?= \App\Support\Csrf::field() ?>
-                                <button class="danger" type="submit">Supprimer</button>
-                            </form>
+                            <?php if (!empty($categorie['deleted_at'])): ?>
+                                <span class="muted">Supprimée le <?= htmlspecialchars((string) $categorie['deleted_at'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php else: ?>
+                                <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer"
+                                      onsubmit="return confirm('Supprimer cette catégorie (suppression logique) ?');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="danger" type="submit">Supprimer</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (!empty($categorie['deleted_at']) && \App\Support\Auth::hasRole('ADMINISTRATEUR')): ?>
+                                <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer-definitif"
+                                      onsubmit="return confirm('Supprimer DÉFINITIVEMENT cette catégorie ? Irréversible.');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="danger" type="submit">Suppr. définitive</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </td>
                     <?php endif; ?>
