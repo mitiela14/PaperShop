@@ -60,6 +60,7 @@ if ($lines === []) {
         <?php endif; ?>
 
         <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
+            <?= \App\Support\Csrf::field() ?>
             <?php if ($commande === null): ?>
                 <div class="field">
                     <label for="client_id">Client *</label>
@@ -175,5 +176,6 @@ if ($lines === []) {
     });
 })();
 </script>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>

@@ -67,6 +67,7 @@ $isActive = static function (string $href, string $currentPath): bool {
           (<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?>)
         </span>
         <form method="post" action="/logout" style="margin:0;">
+          <?= \App\Support\Csrf::field() ?>
           <button class="ps-nav__logout" type="submit">Déconnexion</button>
         </form>
       <?php else: ?>

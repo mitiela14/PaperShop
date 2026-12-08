@@ -38,6 +38,7 @@
         <?php endif; ?>
 
         <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" novalidate>
+            <?= \App\Support\Csrf::field() ?>
             <div class="field">
                 <label for="reference">Référence *</label>
                 <input id="reference" name="reference" type="text" maxlength="100" required
@@ -55,6 +56,7 @@
             <div class="field">
                 <label for="description">Description</label>
                 <textarea id="description" name="description" maxlength="1000"><?= htmlspecialchars($data['description'] ?? $product['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                <?php if (!empty($errors['description'])): ?><div class="field-error"><?= htmlspecialchars($errors['description'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <div class="field">
@@ -107,6 +109,7 @@
                     <label for="motif">Motif de changement de prix</label>
                     <input id="motif" name="motif" type="text" maxlength="255"
                            value="<?= htmlspecialchars($data['motif'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if (!empty($errors['motif'])): ?><div class="field-error"><?= htmlspecialchars($errors['motif'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                 </div>
             <?php endif; ?>
 

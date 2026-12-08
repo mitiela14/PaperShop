@@ -110,10 +110,12 @@
                             <a class="button" href="/categories/<?= (int) $categorie['id'] ?>/modifier">Modifier</a>
                             <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/etat"
                                   onsubmit="return confirm('<?= (int) $categorie['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?> cette catégorie ?');">
+                                <?= \App\Support\Csrf::field() ?>
                                 <button class="secondary" type="submit"><?= (int) $categorie['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?></button>
                             </form>
                             <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer"
                                   onsubmit="return confirm('Supprimer définitivement cette catégorie ? Cette action est irréversible.');">
+                                <?= \App\Support\Csrf::field() ?>
                                 <button class="danger" type="submit">Supprimer</button>
                             </form>
                         </div>

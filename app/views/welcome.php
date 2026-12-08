@@ -49,6 +49,7 @@ $user = Auth::user();
                     <a class="btn btn-secondary" href="/admin/utilisateurs">Gérer les utilisateurs</a>
                 <?php endif; ?>
                 <form method="post" action="/logout">
+                    <?= \App\Support\Csrf::field() ?>
                     <button class="btn btn-secondary" type="submit">Se déconnecter</button>
                 </form>
             </div>

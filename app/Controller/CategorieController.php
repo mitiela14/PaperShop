@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Models\Categorie;
 use App\Models\HistoriqueAction;
 use App\Support\Auth;
+use App\Support\Csrf;
 use Throwable;
 
 class CategorieController
@@ -82,39 +83,36 @@ class CategorieController
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
 
-        \Flight::render('categories/form.php', [
-            'categorie' => null,
-            'action' => '/categories',
-            'error' => null,
-        ]);
+        $this->renderForm(null, '/categories', []);
     }
 
     public function store(): void
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+        Csrf::requireValid();
 
-        $nom = trim((string) \Flight::request()->data->nom);
-        $description = trim((string) \Flight::request()->data->description);
+        $data = [
+            'nom' => trim((string) \Flight::request()->data->nom),
+            'description' => trim((string) \Flight::request()->data->description),
+        ];
+        $errors = $this->validate($data);
 
-        if ($nom === '') {
-            $this->renderForm(null, '/categories', 'Le nom est obligatoire.');
+        if ($errors !== []) {
+            $this->renderForm($data, '/categories', $errors);
             return;
         }
 
         try {
             $this->model->create([
-                'nom' => $nom,
-                'description' => $description !== '' ? $description : null,
+                'nom' => $data['nom'],
+                'description' => $data['description'] !== '' ? $data['description'] : null,
                 'actif' => 1,
             ]);
             Auth::flash('success', 'Catégorie ajoutée avec succès.');
             \Flight::redirect('/categories');
         } catch (Throwable $exception) {
-            $this->renderForm(
-                ['nom' => $nom, 'description' => $description],
-                '/categories',
-                $this->errorMessage($exception)
-            );
+            $errors['global'] = $this->errorMessage($exception);
+            $this->renderForm($data, '/categories', $errors);
         }
     }
 
@@ -129,47 +127,49 @@ class CategorieController
             return;
         }
 
-        $this->renderForm($categorie, '/categories/' . (int) $id . '/modifier', null);
+        $this->renderForm($categorie, '/categories/' . (int) $id . '/modifier', []);
     }
 
     public function update(string $id): void
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+        Csrf::requireValid();
 
         $categoryId = (int) $id;
-        $nom = trim((string) \Flight::request()->data->nom);
-        $description = trim((string) \Flight::request()->data->description);
-        $actif = \Flight::request()->data->actif === '1' ? 1 : 0;
+        $data = [
+            'id' => $categoryId,
+            'nom' => trim((string) \Flight::request()->data->nom),
+            'description' => trim((string) \Flight::request()->data->description),
+            'actif' => (string) (\Flight::request()->data->actif ?? '1'),
+        ];
+        $errors = $this->validate($data, $categoryId);
+        if (!in_array($data['actif'], ['0', '1'], true)) {
+            $errors['actif'] = 'Veuillez sélectionner un état valide.';
+        }
 
-        if ($nom === '') {
-            $this->renderForm(
-                ['id' => $categoryId, 'nom' => $nom, 'description' => $description, 'actif' => $actif],
-                '/categories/' . $categoryId . '/modifier',
-                'Le nom est obligatoire.'
-            );
+        if ($errors !== []) {
+            $this->renderForm($data, '/categories/' . $categoryId . '/modifier', $errors);
             return;
         }
 
         try {
             $this->model->update($categoryId, [
-                'nom' => $nom,
-                'description' => $description !== '' ? $description : null,
-                'actif' => $actif,
+                'nom' => $data['nom'],
+                'description' => $data['description'] !== '' ? $data['description'] : null,
+                'actif' => (int) $data['actif'],
             ]);
             Auth::flash('success', 'Catégorie modifiée avec succès.');
             \Flight::redirect('/categories');
         } catch (Throwable $exception) {
-            $this->renderForm(
-                ['id' => $categoryId, 'nom' => $nom, 'description' => $description, 'actif' => $actif],
-                '/categories/' . $categoryId . '/modifier',
-                $this->errorMessage($exception)
-            );
+            $errors['global'] = $this->errorMessage($exception);
+            $this->renderForm($data, '/categories/' . $categoryId . '/modifier', $errors);
         }
     }
 
     public function toggleActive(string $id): void
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+        Csrf::requireValid();
 
         $categoryId = (int) $id;
         $categorie = $this->model->find($categoryId);
@@ -196,6 +196,7 @@ class CategorieController
     public function delete(string $id): void
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+        Csrf::requireValid();
 
         $categoryId = (int) $id;
         $categorie = $this->model->find($categoryId);
@@ -223,13 +224,45 @@ class CategorieController
         \Flight::redirect('/categories');
     }
 
-    private function renderForm(?array $categorie, string $action, ?string $error): void
+    /**
+     * @param array<string, mixed>|null $categorie
+     * @param array<string, string> $errors
+     */
+    private function renderForm(?array $categorie, string $action, array $errors): void
     {
+        $flashError = Auth::flash('error');
+        if ($flashError !== null && !isset($errors['global'])) {
+            $errors['global'] = $flashError;
+        }
+
         \Flight::render('categories/form.php', [
             'categorie' => $categorie,
             'action' => $action,
-            'error' => $error,
+            'errors' => $errors,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    private function validate(array $data, ?int $ignoreId = null): array
+    {
+        $errors = [];
+
+        if ($data['nom'] === '') {
+            $errors['nom'] = 'Le nom est obligatoire.';
+        } elseif (mb_strlen($data['nom']) > 255) {
+            $errors['nom'] = 'Le nom ne peut pas dépasser 255 caractères.';
+        } elseif ($this->model->nomExists($data['nom'], $ignoreId)) {
+            $errors['nom'] = 'Cette catégorie existe déjà.';
+        }
+
+        if (mb_strlen($data['description']) > 1000) {
+            $errors['description'] = 'La description ne peut pas dépasser 1000 caractères.';
+        }
+
+        return $errors;
     }
 
     private function errorMessage(Throwable $exception): string

@@ -13,6 +13,7 @@
         input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #bbb; border-radius: 5px; font: inherit; }
         .btn { display: inline-block; padding: 10px 14px; border: 0; border-radius: 5px; background: #1769aa; color: #fff; cursor: pointer; text-decoration: none; }
         .success { margin-bottom: 14px; padding: 10px 12px; border-radius: 5px; background: #e8f5e9; color: #2e7d32; }
+        .error-box { margin-bottom: 14px; padding: 10px 12px; border-radius: 5px; background: #ffebee; color: #b71c1c; }
         .field-error { margin-top: 4px; color: #c62828; font-size: 13px; }
         .muted { color: #666; font-size: 14px; line-height: 1.6; }
         .links { margin-top: 14px; }
@@ -29,7 +30,12 @@
             <div class="success"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></div>
         <?php endif; ?>
 
+        <?php if (!empty($errors['global'])): ?>
+            <div class="error-box"><?= htmlspecialchars($errors['global'], ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+
         <form method="post" action="/mot-de-passe-oublie">
+            <?= \App\Support\Csrf::field() ?>
             <div class="field">
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>

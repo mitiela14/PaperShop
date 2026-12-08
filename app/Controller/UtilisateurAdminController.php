@@ -8,6 +8,7 @@ use App\Models\HistoriqueAction;
 use App\Models\Role;
 use App\Models\Utilisateur;
 use App\Support\Auth;
+use App\Support\Csrf;
 use PDOException;
 
 class UtilisateurAdminController
@@ -132,6 +133,7 @@ class UtilisateurAdminController
     public function store(): void
     {
         $this->requireAdmin();
+        Csrf::requireValid();
         $data = $this->requestData();
         $errors = $this->validate($data, null, true);
 
@@ -181,6 +183,7 @@ class UtilisateurAdminController
     public function update(string $id): void
     {
         $this->requireAdmin();
+        Csrf::requireValid();
         $userId = (int) $id;
         $user = $this->utilisateurs->findWithRole($userId);
 
@@ -245,6 +248,7 @@ class UtilisateurAdminController
     public function toggleActive(string $id): void
     {
         $this->requireAdmin();
+        Csrf::requireValid();
         $userId = (int) $id;
         $user = $this->utilisateurs->findWithRole($userId);
 
@@ -294,6 +298,11 @@ class UtilisateurAdminController
      */
     private function renderForm(?array $user, array $data, array $errors): void
     {
+        $flashError = Auth::flash('error');
+        if ($flashError !== null && !isset($errors['global'])) {
+            $errors['global'] = $flashError;
+        }
+
         \Flight::render('admin/users/form.php', [
             'user' => $user,
             'data' => $data,
@@ -336,15 +345,26 @@ class UtilisateurAdminController
 
         if (mb_strlen($data['nom']) < 2) {
             $errors['nom'] = 'Le nom doit contenir au moins 2 caractères.';
+        } elseif (mb_strlen($data['nom']) > 100) {
+            $errors['nom'] = 'Le nom ne peut pas dépasser 100 caractères.';
         }
         if ($data['prenom'] !== '' && mb_strlen($data['prenom']) < 2) {
             $errors['prenom'] = 'Le prénom doit contenir au moins 2 caractères.';
+        } elseif (mb_strlen($data['prenom']) > 100) {
+            $errors['prenom'] = 'Le prénom ne peut pas dépasser 100 caractères.';
         }
 
-        if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+        if (mb_strlen($data['email']) > 150 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir une adresse email valide.';
         } elseif ($this->utilisateurs->emailExists($data['email'], $ignoreId)) {
             $errors['email'] = 'Cette adresse email est déjà utilisée.';
+        }
+
+        if (mb_strlen($data['telephone']) > 30) {
+            $errors['telephone'] = 'Le téléphone ne peut pas dépasser 30 caractères.';
+        }
+        if (mb_strlen($data['adresse']) > 255) {
+            $errors['adresse'] = 'L’adresse ne peut pas dépasser 255 caractères.';
         }
 
         $roleId = filter_var($data['role_id'], FILTER_VALIDATE_INT);

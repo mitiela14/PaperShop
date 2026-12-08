@@ -99,12 +99,14 @@ require __DIR__ . '/../partials/breadcrumbs.php';
             <?php endif; ?>
             <?php if ($canValidate): ?>
                 <form method="post" action="/commandes/<?= (int) $commande['id'] ?>/statut">
+                    <?= \App\Support\Csrf::field() ?>
                     <input type="hidden" name="statut" value="validated">
                     <button class="btn success" type="submit">Valider la commande</button>
                 </form>
             <?php endif; ?>
             <?php if ($canDeliver): ?>
                 <form method="post" action="/commandes/<?= (int) $commande['id'] ?>/statut">
+                    <?= \App\Support\Csrf::field() ?>
                     <input type="hidden" name="statut" value="delivered">
                     <button class="btn success" type="submit">Marquer comme livrée</button>
                 </form>
@@ -112,6 +114,7 @@ require __DIR__ . '/../partials/breadcrumbs.php';
             <?php if ($canCancel): ?>
                 <form method="post" action="/commandes/<?= (int) $commande['id'] ?>/statut"
                       onsubmit="return confirm('Annuler cette commande ?');">
+                    <?= \App\Support\Csrf::field() ?>
                     <input type="hidden" name="statut" value="cancelled">
                     <button class="btn danger" type="submit">Annuler</button>
                 </form>
@@ -119,5 +122,6 @@ require __DIR__ . '/../partials/breadcrumbs.php';
         </div>
     </section>
 </main>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>
