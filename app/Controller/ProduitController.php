@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Categorie;
+use App\Models\HistoriqueAction;
 use App\Models\Produit;
 use App\Support\Auth;
 use PDOException;
@@ -13,11 +14,13 @@ class ProduitController
 {
     private Produit $produits;
     private Categorie $categories;
+    private HistoriqueAction $historique;
 
     public function __construct()
     {
         $this->produits = new Produit();
         $this->categories = new Categorie();
+        $this->historique = new HistoriqueAction();
     }
 
     public function index(): void
@@ -230,6 +233,13 @@ class ProduitController
             'actif' => $activate ? 1 : 0,
             'date_modification' => date('Y-m-d H:i:s'),
         ]);
+        $this->historique->log(
+            Auth::id(),
+            $activate ? 'reactiver' : 'desactiver',
+            'produit',
+            (int) $id,
+            ['reference' => $product['reference'] ?? null, 'nom' => $product['nom'] ?? null]
+        );
 
         Auth::flash('success', $activate ? 'Produit réactivé.' : 'Produit désactivé.');
         \Flight::redirect('/produits');

@@ -29,6 +29,7 @@ $router->get('/categories/nouvelle', [CategorieController::class, 'create']);
 $router->post('/categories', [CategorieController::class, 'store']);
 $router->get('/categories/@id/modifier', [CategorieController::class, 'edit']);
 $router->post('/categories/@id/modifier', [CategorieController::class, 'update']);
+$router->post('/categories/@id/etat', [CategorieController::class, 'toggleActive']);
 $router->post('/categories/@id/supprimer', [CategorieController::class, 'delete']);
 
 $router->get('/admin/utilisateurs', [UtilisateurAdminController::class, 'index']);

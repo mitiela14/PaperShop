@@ -71,12 +71,12 @@
 
 ## 7. Suppression
 - [x] Confirmation avant suppression (catégories/clients côté vues)
-- [ ] Suppression logique (actif/inactif) selon les entités
-- [ ] Suppression définitive (seulement si nécessaire)
+- [x] Suppression logique (actif/inactif) selon les entités (catégories/produits/utilisateurs)
+- [x] Suppression définitive (seulement si nécessaire, catégories seulement, bloquée si liée)
 - [ ] Corbeille / restauration (optionnel selon besoin)
-- [ ] Journal de l'action de suppression
-- [ ] Vérifier les données liées avant suppression (orphelins/cascade)
-- [ ] Contrôle de droit sur chaque suppression
+- [x] Journal de l'action de suppression/désactivation (historique_actions)
+- [x] Vérifier les données liées avant suppression (catégorie -> produits)
+- [x] Contrôle de droit sur chaque suppression/désactivation (rôles + garde globale)
 
 ## 8. Tableau de bord
 - [ ] Indicateurs clés (chiffres métier)
