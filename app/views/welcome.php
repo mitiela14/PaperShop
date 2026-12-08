@@ -18,6 +18,9 @@ $user = Auth::user();
         .btn-secondary { background: #607d8b; }
         .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
         .muted { color: #666; }
+        .message, .error { margin: 0 0 14px; padding: 10px 12px; border-radius: 5px; }
+        .message { background: #e8f5e9; color: #2e7d32; }
+        .error { background: #ffebee; color: #b71c1c; }
         form { display: inline; }
     </style>
 </head>
@@ -25,6 +28,7 @@ $user = Auth::user();
 <?php require __DIR__ . '/partials/nav.php'; ?>
 <main>
     <div class="card">
+        <?php $success = $success ?? (class_exists('App\\Support\\Auth') ? \App\Support\Auth::flash('success') : null); $error = $error ?? (class_exists('App\\Support\\Auth') ? \App\Support\Auth::flash('error') : null); require __DIR__ . '/partials/flash.php'; ?>
         <h1><?= htmlspecialchars($message ?? 'PaperShop', ENT_QUOTES, 'UTF-8') ?></h1>
         <p>Application de gestion pour papeterie.</p>
 
@@ -57,5 +61,6 @@ $user = Auth::user();
         <?php endif; ?>
     </div>
 </main>
+<?php require __DIR__ . '/partials/loading.php'; ?>
 </body>
 </html>

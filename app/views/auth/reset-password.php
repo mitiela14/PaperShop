@@ -58,5 +58,6 @@
         <div class="links"><a href="/login">Retour à la connexion</a></div>
     </div>
 </main>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>

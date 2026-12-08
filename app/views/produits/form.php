@@ -117,5 +117,6 @@
         </form>
     </div>
 </main>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>

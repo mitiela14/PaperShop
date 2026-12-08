@@ -98,10 +98,10 @@
 - [ ] Empêcher la modification du rôle depuis le profil
 
 ## 10. Retour utilisateur
-- [x] Messages de succès (certaines pages)
-- [x] Messages d'erreur (certaines pages)
-- [ ] Indicateur de chargement
-- [ ] État "liste vide" sur toutes les listes
+- [x] Messages de succès (pages principales + accueil via flash)
+- [x] Messages d'erreur (pages principales + accueil via flash)
+- [x] Indicateur de chargement simple (bouton désactivé pendant soumission)
+- [x] État "liste vide" sur les listes existantes (catégories/produits/utilisateurs/clients vue)
 - [ ] Notifications (flash/globales) cohérentes sur toute l'app
 - [ ] Ne jamais afficher d'erreur technique brute
 - [ ] Éviter les messages qui disparaissent trop vite
