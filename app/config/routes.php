@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controller\AuthController;
 use App\Controller\CategorieController;
+use App\Controller\CommandeController;
 use App\Controller\HomeController;
 use App\Controller\ProduitController;
 use App\Controller\StockController;
@@ -53,3 +54,10 @@ $router->get('/mouvements-stock', [StockController::class, 'index']);
 $router->get('/mouvements-stock/nouveau', [StockController::class, 'create']);
 $router->post('/mouvements-stock/nouveau', [StockController::class, 'store']);
 $router->get('/mouvements-stock/@id', [StockController::class, 'show']);
+
+$router->get('/api/commandes', [CommandeController::class, 'index']);
+$router->post('/api/commandes', [CommandeController::class, 'store']);
+$router->get('/api/commandes/@id', [CommandeController::class, 'show']);
+$router->post('/api/commandes/@id/lignes', [CommandeController::class, 'replaceLines']);
+$router->post('/api/commandes/@id/statut', [CommandeController::class, 'changeStatus']);
+$router->post('/api/commandes/@id/annuler', [CommandeController::class, 'cancel']);

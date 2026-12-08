@@ -69,6 +69,8 @@ if (!$hasResetAttempts) {
     $pdo->exec("ALTER TABLE utilisateurs ADD COLUMN locked_until DATETIME");
 }
 
+\App\Support\OrderSchema::migrate($pdo);
+
 $app->set('db', $pdo);
 
 $app->set('flight.base_url', $config['app']['base_url'] ?? '/');

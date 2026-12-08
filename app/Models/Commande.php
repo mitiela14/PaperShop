@@ -1,4 +1,458 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Models;
-class Commande extends BaseModel { protected string $table = 'commandes'; }
+
+use DomainException;
+use InvalidArgumentException;
+use OutOfBoundsException;
+use PDO;
+use Throwable;
+use UnexpectedValueException;
+
+class Commande extends BaseModel
+{
+    protected string $table = 'commandes';
+
+    private const MAX_AMOUNT_CENTS = 999999999999;
+
+    /**
+     * @param array<int, array<string, mixed>> $lines
+     */
+    public function createOrder(int $clientId, int $pointVenteId, array $lines, int $creatorId): int
+    {
+        if ($clientId < 1 || $pointVenteId < 1 || $creatorId < 1) {
+            throw new InvalidArgumentException('Le client, le point de vente et le créateur sont obligatoires.');
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $this->assertActiveClient($clientId);
+            $this->assertActivePointVente($pointVenteId);
+            $normalizedLines = $this->normalizeLines($lines, []);
+            $totalCents = $this->sumLineAmounts($normalizedLines);
+
+            $orderId = $this->create([
+                'numero_commande' => 'CMD-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(5))),
+                'client_id' => $clientId,
+                'utilisateur_id' => $creatorId,
+                'point_vente_id' => $pointVenteId,
+                'montant_total' => '0.00',
+                'montant_reduction' => '0.00',
+                'montant_net' => '0.00',
+                'statut' => 'draft',
+            ]);
+
+            $this->insertLines($orderId, $normalizedLines);
+            $this->recalculateTotals($orderId, $totalCents);
+            $this->pdo->commit();
+
+            return $orderId;
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * Replace all draft lines. Existing products keep their original price snapshots.
+     *
+     * @param array<int, array<string, mixed>> $lines
+     */
+    public function replaceLines(int $orderId, array $lines, int $actorId, string $role): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $order = $this->findById($orderId);
+            if ($order === null) {
+                throw new OutOfBoundsException('Commande introuvable.');
+            }
+            $this->assertCanEdit($order, $actorId, $role);
+            if ($order['statut'] !== 'draft') {
+                throw new UnexpectedValueException('Seules les commandes en brouillon peuvent être modifiées.');
+            }
+
+            $existingPrices = [];
+            foreach ($order['lignes'] as $line) {
+                $existingPrices[(int) $line['produit_id']] = $this->toCents($line['prix_unitaire']);
+            }
+            $normalizedLines = $this->normalizeLines($lines, $existingPrices);
+            $totalCents = $this->sumLineAmounts($normalizedLines);
+
+            $delete = $this->pdo->prepare('DELETE FROM details_commandes WHERE commande_id = :commande_id');
+            $delete->execute(['commande_id' => $orderId]);
+            $this->insertLines($orderId, $normalizedLines);
+            $this->recalculateTotals($orderId, $totalCents);
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function changeStatus(int $orderId, string $newStatus, int $actorId, string $role): void
+    {
+        $newStatus = strtolower(trim($newStatus));
+        if (!in_array($newStatus, ['validated', 'delivered', 'cancelled'], true)) {
+            throw new InvalidArgumentException('Le statut demandé est invalide.');
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $order = $this->findById($orderId);
+            if ($order === null) {
+                throw new OutOfBoundsException('Commande introuvable.');
+            }
+
+            $isManager = in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true);
+            if ($newStatus === 'validated') {
+                $this->assertCanEdit($order, $actorId, $role);
+                $allowedCurrent = ['draft'];
+            } elseif ($newStatus === 'delivered') {
+                if (!$isManager) {
+                    throw new DomainException('Seul un gestionnaire peut livrer une commande.');
+                }
+                $allowedCurrent = ['validated'];
+            } else {
+                if (!$isManager) {
+                    throw new DomainException('Seul un gestionnaire peut annuler une commande.');
+                }
+                $allowedCurrent = ['draft', 'validated'];
+            }
+
+            if (!in_array($order['statut'], $allowedCurrent, true)) {
+                throw new UnexpectedValueException('Cette transition de statut n’est pas autorisée.');
+            }
+
+            $statement = $this->pdo->prepare('
+                UPDATE commandes
+                SET statut = :statut
+                WHERE id = :id AND statut = :ancien_statut
+            ');
+            $statement->execute([
+                'statut' => $newStatus,
+                'id' => $orderId,
+                'ancien_statut' => $order['statut'],
+            ]);
+            if ($statement->rowCount() !== 1) {
+                throw new UnexpectedValueException('La commande a changé pendant la mise à jour.');
+            }
+
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function listVisible(int $userId, string $role, int $limit = 50, int $offset = 0): array
+    {
+        [$where, $params] = $this->visibilityCondition($userId, $role);
+        $params['limit'] = min(100, max(1, $limit));
+        $params['offset'] = max(0, $offset);
+
+        return $this->fetchOrders($where, $params, true);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findVisible(int $orderId, int $userId, string $role): ?array
+    {
+        [$scope, $params] = $this->visibilityCondition($userId, $role);
+        $params['order_id'] = $orderId;
+        $where = $scope === '' ? 'WHERE c.id = :order_id' : $scope . ' AND c.id = :order_id';
+        $orders = $this->fetchOrders($where, $params, false);
+
+        return $orders[0] ?? null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findById(int $orderId): ?array
+    {
+        $orders = $this->fetchOrders('WHERE c.id = :order_id', ['order_id' => $orderId], false);
+        return $orders[0] ?? null;
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, int>}
+     */
+    private function visibilityCondition(int $userId, string $role): array
+    {
+        if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
+            return ['', []];
+        }
+        if ($role === 'UTILISATEUR') {
+            return ['WHERE c.utilisateur_id = :user_id', ['user_id' => $userId]];
+        }
+        if ($role === 'CLIENT') {
+            return ['WHERE c.client_id = :user_id', ['user_id' => $userId]];
+        }
+
+        throw new DomainException('Vous ne pouvez pas consulter les commandes.');
+    }
+
+    /**
+     * @param array<string, int> $params
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchOrders(string $where, array $params, bool $paginate): array
+    {
+        $sql = '
+            SELECT c.*,
+                   client.nom AS client_nom,
+                   client.prenom AS client_prenom,
+                   client.email AS client_email,
+                   client.telephone AS client_telephone,
+                   creator.nom AS createur_nom,
+                   creator.prenom AS createur_prenom,
+                   pv.nom AS point_vente_nom
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            LEFT JOIN utilisateurs creator ON creator.id = c.utilisateur_id
+            INNER JOIN points_vente pv ON pv.id = c.point_vente_id
+            ' . $where . '
+            ORDER BY c.date_commande DESC, c.id DESC
+        ';
+        if ($paginate) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        $rows = $statement->fetchAll();
+        if ($rows === []) {
+            return [];
+        }
+
+        $linesByOrder = (new DetailCommande($this->pdo))->findGroupedWithProducts(
+            array_map(static fn(array $row): int => (int) $row['id'], $rows)
+        );
+
+        foreach ($rows as &$row) {
+            $row['client'] = [
+                'id' => (int) $row['client_id'],
+                'nom' => $row['client_nom'],
+                'prenom' => $row['client_prenom'],
+                'email' => $row['client_email'],
+                'telephone' => $row['client_telephone'],
+            ];
+            $row['createur'] = $row['utilisateur_id'] === null ? null : [
+                'id' => (int) $row['utilisateur_id'],
+                'nom' => $row['createur_nom'],
+                'prenom' => $row['createur_prenom'],
+            ];
+            $row['point_vente'] = [
+                'id' => (int) $row['point_vente_id'],
+                'nom' => $row['point_vente_nom'],
+            ];
+            $row['lignes'] = $linesByOrder[(int) $row['id']] ?? [];
+            unset(
+                $row['client_nom'],
+                $row['client_prenom'],
+                $row['client_email'],
+                $row['client_telephone'],
+                $row['createur_nom'],
+                $row['createur_prenom'],
+                $row['point_vente_nom']
+            );
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    private function assertCanEdit(array $order, int $actorId, string $role): void
+    {
+        if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
+            return;
+        }
+        if ($role === 'UTILISATEUR' && (int) $order['utilisateur_id'] === $actorId) {
+            return;
+        }
+
+        throw new DomainException('Vous ne pouvez modifier que vos propres commandes.');
+    }
+
+    private function assertActiveClient(int $clientId): void
+    {
+        $statement = $this->pdo->prepare('
+            SELECT u.id
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            WHERE u.id = :id AND u.actif = 1 AND r.nom = :role
+            LIMIT 1
+        ');
+        $statement->execute(['id' => $clientId, 'role' => 'CLIENT']);
+        if ($statement->fetchColumn() === false) {
+            throw new InvalidArgumentException('Le client est introuvable ou inactif.');
+        }
+    }
+
+    private function assertActivePointVente(int $pointVenteId): void
+    {
+        $statement = $this->pdo->prepare('
+            SELECT id FROM points_vente WHERE id = :id AND actif = 1 LIMIT 1
+        ');
+        $statement->execute(['id' => $pointVenteId]);
+        if ($statement->fetchColumn() === false) {
+            throw new InvalidArgumentException('Le point de vente est introuvable ou inactif.');
+        }
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $lines
+     * @param array<int, int> $existingPrices
+     * @return array<int, array{produit_id: int, quantite: int, prix_cents: int, sous_total_cents: int}>
+     */
+    private function normalizeLines(array $lines, array $existingPrices): array
+    {
+        if ($lines === []) {
+            throw new InvalidArgumentException('Une commande doit contenir au moins une ligne.');
+        }
+
+        $normalized = [];
+        $seenProducts = [];
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                throw new InvalidArgumentException('Chaque ligne doit contenir un produit et une quantité.');
+            }
+            $productId = filter_var($line['produit_id'] ?? null, FILTER_VALIDATE_INT);
+            $quantity = filter_var($line['quantite'] ?? null, FILTER_VALIDATE_INT);
+            if ($productId === false || $productId < 1 || $quantity === false || $quantity < 1) {
+                throw new InvalidArgumentException('Chaque ligne doit avoir un produit valide et une quantité entière positive.');
+            }
+            if (isset($seenProducts[$productId])) {
+                throw new InvalidArgumentException('Un produit ne peut apparaître qu’une seule fois dans une commande.');
+            }
+            $seenProducts[$productId] = true;
+
+            if (isset($existingPrices[$productId])) {
+                $priceCents = $existingPrices[$productId];
+            } else {
+                $product = $this->pdo->prepare('
+                    SELECT prix_vente
+                    FROM produits
+                    WHERE id = :id AND actif = 1
+                    LIMIT 1
+                ');
+                $product->execute(['id' => $productId]);
+                $price = $product->fetchColumn();
+                if ($price === false) {
+                    throw new InvalidArgumentException('Un produit sélectionné est introuvable ou inactif.');
+                }
+                $priceCents = $this->toCents($price);
+            }
+
+            if ($quantity > intdiv(self::MAX_AMOUNT_CENTS, max(1, $priceCents))) {
+                throw new InvalidArgumentException('Le sous-total dépasse le montant maximum autorisé.');
+            }
+            $subtotalCents = $priceCents * $quantity;
+            $normalized[] = [
+                'produit_id' => (int) $productId,
+                'quantite' => (int) $quantity,
+                'prix_cents' => $priceCents,
+                'sous_total_cents' => $subtotalCents,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param array<int, array{produit_id: int, quantite: int, prix_cents: int, sous_total_cents: int}> $lines
+     */
+    private function insertLines(int $orderId, array $lines): void
+    {
+        $statement = $this->pdo->prepare('
+            INSERT INTO details_commandes (
+                commande_id, produit_id, quantite, prix_unitaire, sous_total
+            ) VALUES (
+                :commande_id, :produit_id, :quantite, :prix_unitaire, :sous_total
+            )
+        ');
+        foreach ($lines as $line) {
+            $statement->execute([
+                'commande_id' => $orderId,
+                'produit_id' => $line['produit_id'],
+                'quantite' => $line['quantite'],
+                'prix_unitaire' => $this->fromCents($line['prix_cents']),
+                'sous_total' => $this->fromCents($line['sous_total_cents']),
+            ]);
+        }
+    }
+
+    /**
+     * @param array<int, array{produit_id: int, quantite: int, prix_cents: int, sous_total_cents: int}> $lines
+     */
+    private function sumLineAmounts(array $lines): int
+    {
+        $total = 0;
+        foreach ($lines as $line) {
+            if ($line['sous_total_cents'] > self::MAX_AMOUNT_CENTS - $total) {
+                throw new InvalidArgumentException('Le total de la commande dépasse le montant maximum autorisé.');
+            }
+            $total += $line['sous_total_cents'];
+        }
+
+        return $total;
+    }
+
+    private function recalculateTotals(int $orderId, int $totalCents): void
+    {
+        $statement = $this->pdo->prepare('
+            SELECT montant_reduction FROM commandes WHERE id = :id
+        ');
+        $statement->execute(['id' => $orderId]);
+        $discountCents = $this->toCents($statement->fetchColumn());
+        $netCents = max(0, $totalCents - $discountCents);
+
+        $update = $this->pdo->prepare('
+            UPDATE commandes
+            SET montant_total = :total, montant_net = :net
+            WHERE id = :id
+        ');
+        $update->execute([
+            'total' => $this->fromCents($totalCents),
+            'net' => $this->fromCents($netCents),
+            'id' => $orderId,
+        ]);
+    }
+
+    private function toCents(mixed $amount): int
+    {
+        $value = trim((string) $amount);
+        if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $value)) {
+            throw new InvalidArgumentException('Un montant enregistré est invalide.');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        $whole = ltrim($whole, '0') ?: '0';
+        if (strlen($whole) > 10) {
+            throw new InvalidArgumentException('Le montant dépasse la limite autorisée.');
+        }
+        $cents = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
+        if ($cents > self::MAX_AMOUNT_CENTS) {
+            throw new InvalidArgumentException('Le montant dépasse la limite autorisée.');
+        }
+
+        return $cents;
+    }
+
+    private function fromCents(int $amount): string
+    {
+        return intdiv($amount, 100) . '.' . str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

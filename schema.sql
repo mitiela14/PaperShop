@@ -143,10 +143,10 @@ CREATE TABLE IF NOT EXISTS commandes (
     utilisateur_id INTEGER,
     point_vente_id INTEGER NOT NULL,
     date_commande DATETIME DEFAULT CURRENT_TIMESTAMP,
-    montant_total INTEGER NOT NULL DEFAULT 0,
-    montant_reduction INTEGER NOT NULL DEFAULT 0,
-    montant_net INTEGER NOT NULL DEFAULT 0,
-    statut TEXT NOT NULL DEFAULT 'BROUILLON',
+    montant_total DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    montant_reduction DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    montant_net DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    statut TEXT NOT NULL DEFAULT 'draft',
 
     FOREIGN KEY (client_id) REFERENCES utilisateurs(id),
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS commandes (
     CHECK (montant_total >= 0),
     CHECK (montant_reduction >= 0),
     CHECK (montant_net >= 0),
-    CHECK (statut IN ('BROUILLON', 'VALIDEE', 'ANNULEE'))
+    CHECK (statut IN ('draft', 'validated', 'delivered', 'cancelled'))
 );
 
 -- =====================================================
@@ -167,8 +167,8 @@ CREATE TABLE IF NOT EXISTS details_commandes (
     commande_id INTEGER NOT NULL,
     produit_id INTEGER NOT NULL,
     quantite INTEGER NOT NULL,
-    prix_unitaire INTEGER NOT NULL,
-    sous_total INTEGER NOT NULL,
+    prix_unitaire DECIMAL(12, 2) NOT NULL,
+    sous_total DECIMAL(12, 2) NOT NULL,
 
     FOREIGN KEY (commande_id) REFERENCES commandes(id),
     FOREIGN KEY (produit_id) REFERENCES produits(id),
