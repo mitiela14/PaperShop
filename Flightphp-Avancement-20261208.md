@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | Terminé | x |
+| 1 | Produits et catégories | À faire | … |
 | 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | Terminé | x |
+| 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
@@ -53,9 +53,9 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [x] | 2026-12-07 | ETU 2 |
-| Liste des produits avec leur catégorie | [x] | 2026-12-07 | ETU 2 |
-| Détail d'un produit | [x] | 2026-12-07 | ETU 2 |
+| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
+| Liste des produits avec leur catégorie | [ ] | … | … |
+| Détail d'un produit | [ ] | … | … |
 | Création et modification d'un produit (prix, stock, catégorie) | [x] | 2026-12-08 | ETU 2 |
 | Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 2026-12-08 | ETU 1 |
 
@@ -69,7 +69,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-07 | Les deux |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-07 | les deux |
 | Création d'une commande avec plusieurs lignes | [ ] | … | … |
 | Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
 | Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
@@ -92,7 +92,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
 | Recherche textuelle avec délai de déclenchement | [ ] | … | … |
 | Filtres (statut, date, catégorie) | [ ] | … | … |
 | Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
