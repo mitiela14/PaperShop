@@ -45,7 +45,7 @@
 - [ ] Conserver filtres/recherche au retour
 
 ## 5. Détail
-- [ ] Fiche détail client
+- [x] Fiche détail client
 - [ ] Fiche détail produit
 - [ ] Fiche détail commande
 - [ ] Afficher les informations principales
