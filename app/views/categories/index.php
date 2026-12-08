@@ -39,12 +39,7 @@
         <?php if ($canManage): ?><a class="button" href="/categories/nouvelle">Ajouter une catégorie</a><?php endif; ?>
     </div>
 
-    <?php if (!empty($success)): ?>
-        <p class="message"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php endif; ?>
-    <?php if (!empty($error)): ?>
-        <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../partials/flash.php'; ?>
 
     <?php
     $sortQuery = ['q' => $search, 'actif' => $activeFilter];
@@ -147,5 +142,6 @@
     </nav>
     <p><a href="/">Retour à l’accueil</a></p>
 </main>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>

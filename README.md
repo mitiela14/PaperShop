@@ -1,19 +1,69 @@
 # PaperShop
 
-Projet FlightPHP (squelette vierge) - contexte papeterie (PaperShop).
+Application de gestion pour papeterie (projet FlightPHP / PHP + SQLite).
 
 ## Prérequis
-- PHP 8+
+
+- PHP 8.1+ (avec extension `pdo_sqlite`)
 - Composer
+- SQLite3 (pour initialiser la base)
 
 ## Installation
+
 ```bash
 composer install
 ```
 
-## Lancer le projet
+## Initialiser la base de données
+
+Créer le dossier de base puis charger le schéma et les données de test :
+
 ```bash
-composer start
+mkdir -p app/database
+sqlite3 app/database/papergest.sqlite ".read schema.sql" ".read seed.sql"
 ```
 
-Puis ouvrir: http://localhost:8000
+> Important : exécuter `schema.sql` puis `seed.sql` dans la **même** commande `sqlite3` (le schéma ouvre une transaction et le seed se termine par `COMMIT`).
+
+La base est créée dans `app/database/papergest.sqlite` (chemin configuré dans `app/config/config.php`).
+
+## Lancer le projet
+
+Option 1 (racine du projet) :
+
+```bash
+php -S localhost:8000
+```
+
+Option 2 (dossier `public/`) :
+
+```bash
+php -S localhost:8000 -t public
+```
+
+Puis ouvrir : http://localhost:8000
+
+## Comptes de test
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@papershop.mg` | `Admin1234!` |
+| Gestionnaire | `gestion@papershop.mg` | `Gestion1234!` |
+| Utilisateur | `user@papershop.mg` | `User1234!` |
+| Client | `client@papershop.mg` | `Client1234!` |
+
+Les comptes créés via `/register` reçoivent le rôle `UTILISATEUR`.
+
+## Fonctionnalités déjà en place
+
+- Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token), vérification email (token), limitation des tentatives.
+- Autorisation : rôles, protection des routes côté serveur, garde globale des routes authentifiées, pages 403/404.
+- Navigation : menu principal partagé, fil d’Ariane, menu adapté au rôle.
+- Catégories : liste/recherche/tri, création/modification, désactivation/suppression contrôlée.
+- Produits : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+- Utilisateurs (admin) : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+
+## Notes
+
+- Les liens de réinitialisation/vérification sont écrits dans les logs serveur en local (pas d’envoi SMTP configuré).
+- Voir `EXPLICATIONS_REALISATIONS.md` pour le détail des choix techniques.

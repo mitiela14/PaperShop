@@ -37,13 +37,7 @@
         <a class="btn" href="/clients/nouveau">Ajouter un client</a>
     </div>
 
-    <?php if (!empty($success)): ?>
-        <p class="message"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php endif; ?>
-
-    <?php if (!empty($error)): ?>
-        <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../partials/flash.php'; ?>
 
     <div class="filters">
         <form method="get" action="/clients">
@@ -87,7 +81,7 @@
         <tbody>
         <?php if (empty($clients)): ?>
             <tr>
-                <td colspan="6">Aucun client trouvé.</td>
+                <td colspan="6" class="muted">Aucun client trouvé. Ajoutez un premier client ou modifiez votre recherche.</td>
             </tr>
         <?php else: ?>
             <?php foreach ($clients as $client): ?>
@@ -132,5 +126,6 @@
         <?php endif; ?>
     </div>
 </main>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>
