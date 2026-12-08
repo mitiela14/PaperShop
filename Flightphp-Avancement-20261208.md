@@ -43,7 +43,7 @@
 | 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
+| 8 | Navigation et retours à l'utilisateur |Terminé| 2026-12-07 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -171,26 +171,25 @@
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Envoi d’un POST vers `/profil` avec des champs supplémentaires (ex. `role=ADMINISTRATEUR`, `role_id=1`) : le contrôleur ignore tout champ hors whitelist ; en base, `utilisateurs.role_id` reste inchangé (vérifié en pratique côté code et par revue : seule la mise à jour de `nom`/`email`/`date_modification` est effectuée, et la vue profil n’expose pas de champ rôle modifiable).
 
 ---
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
-
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire (2025-12-07)
+- [x] Retour arrière et rafraîchissement sans perte de contexte (2025-12-07)
+- [x] Message de succès et d’erreur après chaque action (2025-12-07) 
+- [x] Indicateur de chargement ou retour visuel après une action (2025-12-07)
+- [x] État « liste vide » avec consigne (2025-12-07) 
+- [x] Aucune trace technique affichée à l’utilisateur (2025-12-07)
+- [x] Messages accompagnés d’un texte ou d’une icône, pas seulement de la couleur (2025-12-07)
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** listes et formulaires produits, catégories, clients, utilisateurs, commandes, mouvements de stock (conservation des filtres/tri/page dans l’URL, réaffichage des erreurs et saisies après soumission invalide).
 
 ---
 
