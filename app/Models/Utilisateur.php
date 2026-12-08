@@ -8,30 +8,38 @@ class Utilisateur extends BaseModel
 {
     protected string $table = 'utilisateurs';
 
-    public function findByEmail(string $email): ?array
+    public function findByEmail(string $email, bool $withDeleted = false): ?array
     {
-        $statement = $this->pdo->prepare('
+        $sql = '
             SELECT u.*, r.nom AS role_nom
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
             WHERE u.email = :email
-            LIMIT 1
-        ');
+        ';
+        if (!$withDeleted) {
+            $sql .= ' AND u.deleted_at IS NULL';
+        }
+        $sql .= ' LIMIT 1';
+        $statement = $this->pdo->prepare($sql);
         $statement->execute(['email' => trim($email)]);
         $row = $statement->fetch();
 
         return $row === false ? null : $row;
     }
 
-    public function findWithRole(int $id): ?array
+    public function findWithRole(int $id, bool $withDeleted = false): ?array
     {
-        $statement = $this->pdo->prepare('
+        $sql = '
             SELECT u.*, r.nom AS role_nom
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
             WHERE u.id = :id
-            LIMIT 1
-        ');
+        ';
+        if (!$withDeleted) {
+            $sql .= ' AND u.deleted_at IS NULL';
+        }
+        $sql .= ' LIMIT 1';
+        $statement = $this->pdo->prepare($sql);
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
@@ -48,7 +56,8 @@ class Utilisateur extends BaseModel
         string $sort = 'nom',
         string $direction = 'asc',
         ?int $limit = null,
-        int $offset = 0
+        int $offset = 0,
+        bool $withDeleted = false
     ): array
     {
         $sortColumns = [
@@ -60,7 +69,7 @@ class Utilisateur extends BaseModel
         ];
         $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
         $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
-        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active, $withDeleted);
 
         $sql = '
             SELECT u.*, r.nom AS role_nom
@@ -92,9 +101,10 @@ class Utilisateur extends BaseModel
     public function countWithRoleFilters(
         string $search = '',
         ?int $roleId = null,
-        ?int $active = null
+        ?int $active = null,
+        bool $withDeleted = false
     ): int {
-        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active, $withDeleted);
         $sql = '
             SELECT COUNT(*)
             FROM utilisateurs u
@@ -130,7 +140,7 @@ class Utilisateur extends BaseModel
             SELECT u.id, {$nameColumns} u.email
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
-            WHERE u.actif = 1 AND r.nom = 'CLIENT'
+            WHERE u.actif = 1 AND r.nom = 'CLIENT' AND u.deleted_at IS NULL
             ORDER BY u.nom ASC, u.id ASC
         ");
 
@@ -152,10 +162,13 @@ class Utilisateur extends BaseModel
     /**
      * @return array{0: string, 1: array<string, mixed>}
      */
-    private function buildListConditions(string $search, ?int $roleId, ?int $active): array
+    private function buildListConditions(string $search, ?int $roleId, ?int $active, bool $withDeleted = false): array
     {
         $conditions = [];
         $params = [];
+        if (!$withDeleted) {
+            $conditions[] = 'u.deleted_at IS NULL';
+        }
         if ($search !== '') {
             $supportsPrenom = $this->supportsPrenom();
             $nameSearch = $supportsPrenom
@@ -248,6 +261,19 @@ class Utilisateur extends BaseModel
             'adresse' => trim((string) ($data['adresse'] ?? '')) ?: null,
             'role_id' => $roleId,
             'actif' => 1,
+        ]);
+    }
+
+    public function softDelete(int $userId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE utilisateurs SET deleted_at = :deleted_at, actif = 0, date_modification = :date_modification WHERE id = :id AND deleted_at IS NULL"
+        );
+
+        return $statement->execute([
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'date_modification' => date('Y-m-d H:i:s'),
+            'id' => $userId,
         ]);
     }
 

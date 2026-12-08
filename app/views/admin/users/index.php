@@ -133,6 +133,11 @@
                                     <?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?>
                                 </button>
                             </form>
+                            <form method="post" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/supprimer"
+                                  onsubmit="return confirm('Supprimer ce compte (suppression logique) ?');">
+                                <?= \App\Support\Csrf::field() ?>
+                                <button class="btn danger" type="submit">Supprimer</button>
+                            </form>
                         </div>
                     </td>
                 </tr>

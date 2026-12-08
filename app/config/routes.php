@@ -36,6 +36,7 @@ $router->get('/categories/@id/modifier', [CategorieController::class, 'edit']);
 $router->post('/categories/@id/modifier', [CategorieController::class, 'update']);
 $router->post('/categories/@id/etat', [CategorieController::class, 'toggleActive']);
 $router->post('/categories/@id/supprimer', [CategorieController::class, 'delete']);
+$router->post('/categories/@id/supprimer-definitif', [CategorieController::class, 'forceDelete']);
 
 $router->get('/admin/utilisateurs', [UtilisateurAdminController::class, 'index']);
 $router->get('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'create']);
@@ -44,6 +45,7 @@ $router->get('/admin/utilisateurs/@id', [UtilisateurAdminController::class, 'sho
 $router->get('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'edit']);
 $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'update']);
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);
+$router->post('/admin/utilisateurs/@id/supprimer', [UtilisateurAdminController::class, 'delete']);
 
 $router->get('/produits', [ProduitController::class, 'index']);
 $router->get('/produits/nouveau', [ProduitController::class, 'create']);
@@ -52,6 +54,7 @@ $router->get('/produits/@id', [ProduitController::class, 'show']);
 $router->get('/produits/@id/modifier', [ProduitController::class, 'edit']);
 $router->post('/produits/@id/modifier', [ProduitController::class, 'update']);
 $router->post('/produits/@id/etat', [ProduitController::class, 'toggleActive']);
+$router->post('/produits/@id/supprimer', [ProduitController::class, 'delete']);
 
 $router->get('/mouvements-stock', [StockController::class, 'index']);
 $router->get('/mouvements-stock/nouveau', [StockController::class, 'create']);

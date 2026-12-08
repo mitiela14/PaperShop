@@ -291,6 +291,41 @@ class UtilisateurAdminController
         \Flight::redirect('/admin/utilisateurs');
     }
 
+    public function delete(string $id): void
+    {
+        $this->requireAdmin();
+        Csrf::requireValid();
+        $userId = (int) $id;
+        $user = $this->utilisateurs->findWithRole($userId);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+        if (Auth::id() === $userId) {
+            Auth::flash('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+        if ($user['role_nom'] === 'ADMINISTRATEUR' && $this->utilisateurs->countActiveAdministrators($userId) === 0) {
+            Auth::flash('error', 'Le dernier administrateur actif ne peut pas être supprimé.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        try {
+            $this->utilisateurs->softDelete($userId);
+            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId, ['email' => $user['email'] ?? null]);
+            Auth::flash('success', 'Utilisateur supprimé (suppression logique).');
+        } catch (\Throwable $exception) {
+            error_log($exception->__toString());
+            Auth::flash('error', 'Suppression impossible.');
+        }
+
+        \Flight::redirect('/admin/utilisateurs');
+    }
+
     /**
      * @param array<string, mixed>|null $user
      * @param array<string, string> $data

@@ -88,7 +88,8 @@ class ProduitController
             $search,
             $categoryId,
             $active,
-            $lowStockRaw === '1'
+            $lowStockRaw === '1',
+            false
         );
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $totalPages);
@@ -103,7 +104,8 @@ class ProduitController
                 $sort,
                 $direction,
                 $perPage,
-                ($page - 1) * $perPage
+                ($page - 1) * $perPage,
+                false
             ),
             'categories' => $this->categories->getAll('nom', 'ASC'),
             'canManage' => Auth::hasRole('ADMINISTRATEUR', 'GESTIONNAIRE'),
@@ -248,6 +250,11 @@ class ProduitController
             \Flight::redirect('/produits');
             return;
         }
+        if (!empty($product['deleted_at'])) {
+            Auth::flash('error', 'Produit supprimé : impossible de changer son état.');
+            \Flight::redirect('/produits');
+            return;
+        }
 
         $activate = (int) $product['actif'] !== 1;
         $this->produits->update((int) $id, [
@@ -263,6 +270,42 @@ class ProduitController
         );
 
         Auth::flash('success', $activate ? 'Produit réactivé.' : 'Produit désactivé.');
+        \Flight::redirect('/produits');
+    }
+
+    public function delete(string $id): void
+    {
+        $this->requireManager();
+        Csrf::requireValid();
+        $productId = (int) $id;
+        $product = $this->produits->find($productId);
+
+        if ($product === null) {
+            Auth::flash('error', 'Produit introuvable.');
+            \Flight::redirect('/produits');
+            return;
+        }
+        if (!empty($product['deleted_at'])) {
+            Auth::flash('error', 'Ce produit est déjà supprimé.');
+            \Flight::redirect('/produits');
+            return;
+        }
+
+        try {
+            $this->produits->softDelete($productId);
+            $this->historique->log(
+                Auth::id(),
+                'supprimer_logique',
+                'produit',
+                $productId,
+                ['reference' => $product['reference'] ?? null, 'nom' => $product['nom'] ?? null]
+            );
+            Auth::flash('success', 'Produit supprimé (suppression logique).');
+        } catch (\Throwable $exception) {
+            error_log($exception->__toString());
+            Auth::flash('error', 'Suppression impossible.');
+        }
+
         \Flight::redirect('/produits');
     }
 

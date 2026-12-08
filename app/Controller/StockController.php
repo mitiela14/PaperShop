@@ -344,7 +344,7 @@ class StockController
 
         $products = array_values(array_filter(
             $this->produits->getAll('nom', 'ASC'),
-            static fn(array $product): bool => (int) $product['actif'] === 1
+            static fn(array $product): bool => (int) $product['actif'] === 1 && empty($product['deleted_at'])
         ));
 
         \Flight::render('stock/form.php', [

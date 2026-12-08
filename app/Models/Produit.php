@@ -23,7 +23,8 @@ class Produit extends BaseModel
         string $sort = 'nom',
         string $direction = 'asc',
         ?int $limit = null,
-        int $offset = 0
+        int $offset = 0,
+        bool $withDeleted = false
     ): array
     {
         $sortColumns = [
@@ -36,7 +37,7 @@ class Produit extends BaseModel
         ];
         $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
         $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
-        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock);
+        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock, $withDeleted);
 
         $sql = '
             SELECT p.*, c.nom AS categorie_nom
@@ -63,9 +64,10 @@ class Produit extends BaseModel
         string $search = '',
         ?int $categoryId = null,
         ?int $active = null,
-        bool $lowStock = false
+        bool $lowStock = false,
+        bool $withDeleted = false
     ): int {
-        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock);
+        [$where, $params] = $this->buildListConditions($search, $categoryId, $active, $lowStock, $withDeleted);
         $sql = '
             SELECT COUNT(*)
             FROM produits p
@@ -88,10 +90,14 @@ class Produit extends BaseModel
         string $search,
         ?int $categoryId,
         ?int $active,
-        bool $lowStock
+        bool $lowStock,
+        bool $withDeleted = false
     ): array {
         $conditions = [];
         $params = [];
+        if (!$withDeleted) {
+            $conditions[] = 'p.deleted_at IS NULL';
+        }
         if ($search !== '') {
             $conditions[] = '(p.reference LIKE :search_reference OR p.nom LIKE :search_name OR c.nom LIKE :search_category)';
             $searchPattern = '%' . $search . '%';
@@ -114,18 +120,33 @@ class Produit extends BaseModel
         return [implode(' AND ', $conditions), $params];
     }
 
+    public function find(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT * FROM \"{$this->table}\" WHERE \"id\" = :id AND deleted_at IS NULL"
+        );
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
     /**
      * @return array<string, mixed>|null
      */
-    public function findWithCategory(int $id): ?array
+    public function findWithCategory(int $id, bool $withDeleted = false): ?array
     {
-        $statement = $this->pdo->prepare('
+        $sql = '
             SELECT p.*, c.nom AS categorie_nom
             FROM produits p
             INNER JOIN categories c ON c.id = p.categorie_id
             WHERE p.id = :id
-            LIMIT 1
-        ');
+        ';
+        if (!$withDeleted) {
+            $sql .= ' AND p.deleted_at IS NULL';
+        }
+        $sql .= ' LIMIT 1';
+        $statement = $this->pdo->prepare($sql);
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
@@ -167,6 +188,19 @@ class Produit extends BaseModel
             }
             throw $exception;
         }
+    }
+
+    public function softDelete(int $productId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE produits SET deleted_at = :deleted_at, actif = 0, date_modification = :date_modification WHERE id = :id AND deleted_at IS NULL"
+        );
+
+        return $statement->execute([
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'date_modification' => date('Y-m-d H:i:s'),
+            'id' => $productId,
+        ]);
     }
 
     /**

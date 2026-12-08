@@ -156,6 +156,11 @@
                                         <?= (int) $product['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?>
                                     </button>
                                 </form>
+                                <form method="post" action="/produits/<?= (int) $product['id'] ?>/supprimer"
+                                      onsubmit="return confirm('Supprimer ce produit (suppression logique) ?');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="btn danger" type="submit">Supprimer</button>
+                                </form>
                             </div>
                         </td>
                     <?php endif; ?>

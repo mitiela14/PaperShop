@@ -205,6 +205,11 @@ class CategorieController
             \Flight::redirect('/categories');
             return;
         }
+        if (!empty($categorie['deleted_at'])) {
+            Auth::flash('error', 'Cette catégorie est déjà supprimée.');
+            \Flight::redirect('/categories');
+            return;
+        }
 
         $linkedProducts = $this->model->countProduits($categoryId);
         if ($linkedProducts > 0) {
@@ -214,11 +219,42 @@ class CategorieController
         }
 
         try {
+            $this->model->softDelete($categoryId);
+            $this->historique->log(Auth::id(), 'supprimer_logique', 'categorie', $categoryId, ['nom' => $categorie['nom'] ?? null]);
+            Auth::flash('success', 'Catégorie supprimée (suppression logique).');
+        } catch (Throwable $exception) {
+            Auth::flash('error', 'Suppression impossible.');
+        }
+
+        \Flight::redirect('/categories');
+    }
+
+    public function forceDelete(string $id): void
+    {
+        Auth::requireRole('ADMINISTRATEUR');
+        Csrf::requireValid();
+
+        $categoryId = (int) $id;
+        $categorie = $this->model->find($categoryId);
+        if ($categorie === null) {
+            Auth::flash('error', 'Catégorie introuvable.');
+            \Flight::redirect('/categories');
+            return;
+        }
+
+        $linkedProducts = $this->model->countProduits($categoryId);
+        if ($linkedProducts > 0) {
+            Auth::flash('error', "Suppression définitive impossible : cette catégorie est utilisée par {$linkedProducts} produit(s).");
+            \Flight::redirect('/categories');
+            return;
+        }
+
+        try {
             $this->model->delete($categoryId);
-            $this->historique->log(Auth::id(), 'supprimer', 'categorie', $categoryId, ['nom' => $categorie['nom'] ?? null]);
+            $this->historique->log(Auth::id(), 'supprimer_definitif', 'categorie', $categoryId, ['nom' => $categorie['nom'] ?? null]);
             Auth::flash('success', 'Catégorie supprimée définitivement.');
         } catch (Throwable $exception) {
-            Auth::flash('error', 'Suppression impossible (catégorie peut-être utilisée).');
+            Auth::flash('error', 'Suppression définitive impossible.');
         }
 
         \Flight::redirect('/categories');
