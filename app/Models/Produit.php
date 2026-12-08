@@ -214,4 +214,5 @@ class Produit extends BaseModel
             'motif' => $reason,
         ]);
     }
+
 }

@@ -6,6 +6,7 @@ use App\Controller\AuthController;
 use App\Controller\CategorieController;
 use App\Controller\HomeController;
 use App\Controller\ProduitController;
+use App\Controller\StockController;
 use App\Controller\UtilisateurAdminController;
 
 /** @var \flight\net\Router $router */
@@ -47,3 +48,8 @@ $router->get('/produits/@id', [ProduitController::class, 'show']);
 $router->get('/produits/@id/modifier', [ProduitController::class, 'edit']);
 $router->post('/produits/@id/modifier', [ProduitController::class, 'update']);
 $router->post('/produits/@id/etat', [ProduitController::class, 'toggleActive']);
+
+$router->get('/mouvements-stock', [StockController::class, 'index']);
+$router->get('/mouvements-stock/nouveau', [StockController::class, 'create']);
+$router->post('/mouvements-stock/nouveau', [StockController::class, 'store']);
+$router->get('/mouvements-stock/@id', [StockController::class, 'show']);
