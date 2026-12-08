@@ -131,11 +131,11 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 |---|---|---|---|
 | Liste | [x] | 2026-12-07 | ETU 2 |
 | Pagination | [x] | 2026-12-08 | ETU 2 |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Détail | [x] | 2026-12-08 | ETU 2 |
+| Page 404 pour un identifiant inexistant | [x] | 2026-12-07 | ETU 1 |
+| Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | ETU 2 |
+| Modification | [x] | 2026-12-08 | ETU 2 |
+| Suppression avec confirmation | [x] | 2026-12-08 | ETU 2 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
