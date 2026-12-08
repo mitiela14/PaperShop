@@ -18,17 +18,24 @@ $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->post('/logout', [AuthController::class, 'logout']);
+$router->get('/mot-de-passe-oublie', [AuthController::class, 'showForgotPassword']);
+$router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);
+$router->get('/reset-password', [AuthController::class, 'showResetPassword']);
+$router->post('/reset-password', [AuthController::class, 'resetPassword']);
+$router->get('/verification-email', [AuthController::class, 'verifyEmail']);
 
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);
 $router->post('/categories', [CategorieController::class, 'store']);
 $router->get('/categories/@id/modifier', [CategorieController::class, 'edit']);
 $router->post('/categories/@id/modifier', [CategorieController::class, 'update']);
+$router->post('/categories/@id/etat', [CategorieController::class, 'toggleActive']);
 $router->post('/categories/@id/supprimer', [CategorieController::class, 'delete']);
 
 $router->get('/admin/utilisateurs', [UtilisateurAdminController::class, 'index']);
 $router->get('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'create']);
 $router->post('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'store']);
+$router->get('/admin/utilisateurs/@id', [UtilisateurAdminController::class, 'show']);
 $router->get('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'edit']);
 $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'update']);
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);
@@ -36,6 +43,7 @@ $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class
 $router->get('/produits', [ProduitController::class, 'index']);
 $router->get('/produits/nouveau', [ProduitController::class, 'create']);
 $router->post('/produits/nouveau', [ProduitController::class, 'store']);
+$router->get('/produits/@id', [ProduitController::class, 'show']);
 $router->get('/produits/@id/modifier', [ProduitController::class, 'edit']);
 $router->post('/produits/@id/modifier', [ProduitController::class, 'update']);
 $router->post('/produits/@id/etat', [ProduitController::class, 'toggleActive']);

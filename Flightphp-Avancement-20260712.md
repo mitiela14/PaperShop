@@ -113,7 +113,7 @@ Le navigateur envoie une requête HTTP vers `index.php` à la racine (point d'en
 - [x] Fichier `schema.sql` écrit
 - [x] Fichier `seed.sql` avec des données de démonstration
 - [x] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
@@ -129,13 +129,13 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste | [x] | 2026-12-07 | ETU 2 |
+| Pagination | [x] | 2026-12-08 | ETU 2 |
+| Détail | [x] | 2026-12-08 | ETU 2 |
+| Page 404 pour un identifiant inexistant | [x] | 2026-12-07 | ETU 1 |
+| Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | ETU 2 |
+| Modification | [x] | 2026-12-08 | ETU 2 |
+| Suppression avec confirmation | [x] | 2026-12-08 | ETU 2 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -155,11 +155,18 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+- Route admin protégée côté serveur (`/admin/*` + contrôleur). Un utilisateur non admin reçoit 403.
+- Routes applicatives protégées par garde globale (redirection login si non connecté) + contrôles de rôle dans les contrôleurs.
+- `/test-pdo` réservé ADMINISTRATEUR (plus exposé publiquement).
+- À compléter : test manuel “changer l'id dans l'URL” quand les fiches détail/édition par propriétaire seront en place.
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
+
+- [x] Navigation principale partagée + fil d'Ariane sur les écrans catégories/produits/utilisateurs/clients (vue)
+- [x] Menu adapté selon le rôle
+
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
@@ -191,6 +198,7 @@ Une ligne par séance de travail.
 | 2026-12-07 | 2h00 | Lecture du cahier des charges, définition des rôles, début des pistes de recherche et mise en place du suivi | Finaliser le modèle de données et la base SQLite | Aucun |
 | 2026-12-07 | 2h30 | Mise en place du modèle de données (`schema.sql`, `seed.sql`), connexion PDO SQLite, premiers modèles et CRUD catégories | Continuer les écrans clients et l'authentification | Adaptation du schéma au contexte papeterie |
 | 2026-12-07 | 2h00 | Ajout des vues clients (liste/détail/formulaire), validation serveur côté client, mise en place de l'authentification (inscription/connexion/déconnexion) et protection des routes par rôle | Tester les parcours et finaliser l'entité clients de bout en bout | Vérifier le flux session + rôles sur toutes les routes |
+| 2026-12-07 | 1h30 | Finalisation auth : mot de passe oublié/réinitialisation (token hashé, expiration, usage unique), vérification email par token, limitation tentatives de connexion, messages non révélateurs | Tester les flux auth complets et brancher l'envoi email réel | Liens de reset/vérification loggés en local (pas d'envoi SMTP) |
 
 ---
 

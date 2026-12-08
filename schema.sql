@@ -405,3 +405,29 @@ ON historique_actions(date_action);
 -- =====================================================
 -- FIN DE PAPERGEST
 -- =====================================================
+-- =====================================================
+-- 18B. TOKENS AUTHENTIFICATION (RESET / VERIFICATION)
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    utilise_le DATETIME,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+);
+
+CREATE TABLE IF NOT EXISTS verifications_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    verifie_le DATETIME,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
+CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);

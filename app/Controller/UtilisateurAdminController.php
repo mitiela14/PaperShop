@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Models\HistoriqueAction;
 use App\Models\Role;
 use App\Models\Utilisateur;
 use App\Support\Auth;
@@ -13,21 +14,95 @@ class UtilisateurAdminController
 {
     private Utilisateur $utilisateurs;
     private Role $roles;
+    private HistoriqueAction $historique;
 
     public function __construct()
     {
         $this->utilisateurs = new Utilisateur();
         $this->roles = new Role();
+        $this->historique = new HistoriqueAction();
     }
 
     public function index(): void
     {
         $this->requireAdmin();
 
+        $query = \Flight::request()->query;
+        $search = trim((string) $query->q);
+        $roleRaw = trim((string) $query->role_id);
+        $activeRaw = trim((string) $query->actif);
+        $sort = trim((string) ($query->sort ?? 'nom'));
+        $direction = strtolower(trim((string) ($query->dir ?? 'asc')));
+        $pageRaw = trim((string) ($query->page ?? '1'));
+        $roleId = null;
+        $active = null;
+        $filterError = null;
+
+        if ($roleRaw !== '') {
+            $parsedRoleId = filter_var($roleRaw, FILTER_VALIDATE_INT);
+            if (
+                $parsedRoleId === false
+                || $parsedRoleId < 1
+                || $this->roles->find((int) $parsedRoleId) === null
+            ) {
+                $filterError = 'Le rôle sélectionné est invalide.';
+                $roleRaw = '';
+            } else {
+                $roleId = (int) $parsedRoleId;
+            }
+        }
+
+        if ($activeRaw !== '') {
+            if (!in_array($activeRaw, ['0', '1'], true)) {
+                $filterError = 'Le filtre d’état sélectionné est invalide.';
+                $activeRaw = '';
+            } else {
+                $active = (int) $activeRaw;
+            }
+        }
+
+        $allowedSorts = ['nom', 'email', 'role', 'actif', 'date_creation'];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $filterError = 'La colonne de tri sélectionnée est invalide.';
+            $sort = 'nom';
+        }
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens du tri sélectionné est invalide.';
+            $direction = 'asc';
+        }
+
+        $page = filter_var($pageRaw, FILTER_VALIDATE_INT);
+        if ($page === false || $page < 1) {
+            $filterError = 'Le numéro de page est invalide.';
+            $page = 1;
+        }
+        $perPage = 10;
+        $total = $this->utilisateurs->countWithRoleFilters($search, $roleId, $active);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $totalPages);
+
+        $flashError = Auth::flash('error');
         \Flight::render('admin/users/index.php', [
-            'users' => $this->utilisateurs->getAllWithRoles(),
+            'users' => $this->utilisateurs->searchWithRoles(
+                $search,
+                $roleId,
+                $active,
+                $sort,
+                $direction,
+                $perPage,
+                ($page - 1) * $perPage
+            ),
+            'roles' => $this->roles->getAll('nom', 'ASC'),
             'success' => Auth::flash('success'),
-            'error' => Auth::flash('error'),
+            'error' => $filterError ?? $flashError,
+            'search' => $search,
+            'roleFilter' => $roleRaw,
+            'activeFilter' => $activeRaw,
+            'sort' => $sort,
+            'direction' => $direction,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
         ]);
     }
 
@@ -35,6 +110,23 @@ class UtilisateurAdminController
     {
         $this->requireAdmin();
         $this->renderForm(null, [], []);
+    }
+
+    public function show(string $id): void
+    {
+        $this->requireAdmin();
+        $user = $this->utilisateurs->findWithRole((int) $id);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        unset($user['mot_de_passe']);
+        \Flight::render('admin/users/detail.php', [
+            'user' => $user,
+        ]);
     }
 
     public function store(): void
@@ -183,6 +275,13 @@ class UtilisateurAdminController
             'actif' => $willBeActive ? 1 : 0,
             'date_modification' => date('Y-m-d H:i:s'),
         ]);
+        $this->historique->log(
+            Auth::id(),
+            $willBeActive ? 'reactiver' : 'desactiver',
+            'utilisateur',
+            $userId,
+            ['email' => $user['email'] ?? null, 'role' => $user['role_nom'] ?? null]
+        );
 
         Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
         \Flight::redirect('/admin/utilisateurs');

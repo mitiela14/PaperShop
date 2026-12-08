@@ -41,15 +41,45 @@ class Utilisateur extends BaseModel
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getAllWithRoles(): array
+    public function searchWithRoles(
+        string $search = '',
+        ?int $roleId = null,
+        ?int $active = null,
+        string $sort = 'nom',
+        string $direction = 'asc',
+        ?int $limit = null,
+        int $offset = 0
+    ): array
     {
-        $statement = $this->pdo->query('
+        $sortColumns = [
+            'nom' => 'u.nom',
+            'email' => 'u.email',
+            'role' => 'r.nom',
+            'actif' => 'u.actif',
+            'date_creation' => 'u.date_creation',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
+        $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
+
+        $sql = '
             SELECT u.*, r.nom AS role_nom
             FROM utilisateurs u
             INNER JOIN roles r ON r.id = u.role_id
-            ORDER BY u.nom ASC, u.email ASC
-        ');
+        ';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+        $sql .= " ORDER BY {$orderBy} {$orderDirection}, u.id ASC";
 
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params['limit'] = max(1, $limit);
+            $params['offset'] = max(0, $offset);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
         $users = $statement->fetchAll();
         foreach ($users as &$user) {
             unset($user['mot_de_passe']);
@@ -57,6 +87,35 @@ class Utilisateur extends BaseModel
         unset($user);
 
         return $users;
+    }
+
+    public function countWithRoleFilters(
+        string $search = '',
+        ?int $roleId = null,
+        ?int $active = null
+    ): int {
+        [$where, $params] = $this->buildListConditions($search, $roleId, $active);
+        $sql = '
+            SELECT COUNT(*)
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+        ';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAllWithRoles(): array
+    {
+        return $this->searchWithRoles();
     }
 
     public function supportsPrenom(): bool
@@ -69,6 +128,39 @@ class Utilisateur extends BaseModel
         }
 
         return false;
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildListConditions(string $search, ?int $roleId, ?int $active): array
+    {
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $supportsPrenom = $this->supportsPrenom();
+            $nameSearch = $supportsPrenom
+                ? 'u.nom LIKE :nom_search OR u.prenom LIKE :prenom_search'
+                : 'u.nom LIKE :nom_search';
+            $conditions[] = "({$nameSearch} OR u.email LIKE :email_search OR COALESCE(u.telephone, '') LIKE :telephone_search)";
+            $pattern = '%' . $search . '%';
+            $params['nom_search'] = $pattern;
+            if ($supportsPrenom) {
+                $params['prenom_search'] = $pattern;
+            }
+            $params['email_search'] = $pattern;
+            $params['telephone_search'] = $pattern;
+        }
+        if ($roleId !== null) {
+            $conditions[] = 'u.role_id = :role_id';
+            $params['role_id'] = $roleId;
+        }
+        if ($active !== null) {
+            $conditions[] = 'u.actif = :active';
+            $params['active'] = $active;
+        }
+
+        return [implode(' AND ', $conditions), $params];
     }
 
     public function countActiveAdministrators(?int $exceptId = null): int
@@ -138,5 +230,138 @@ class Utilisateur extends BaseModel
             'role_id' => $roleId,
             'actif' => 1,
         ]);
+    }
+
+    public function isLocked(array $user): bool
+    {
+        $lockedUntil = $user['locked_until'] ?? null;
+        if (!is_string($lockedUntil) || $lockedUntil === '') {
+            return false;
+        }
+
+        return strtotime($lockedUntil) > time();
+    }
+
+    public function recordFailedLogin(int $userId, int $attempts): void
+    {
+        $newAttempts = $attempts + 1;
+        $lockedUntil = null;
+        if ($newAttempts >= 5) {
+            $lockedUntil = date('Y-m-d H:i:s', time() + 15 * 60);
+        }
+
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET login_attempts = :attempts, locked_until = :locked_until WHERE id = :id');
+        $statement->execute([
+            'attempts' => $newAttempts,
+            'locked_until' => $lockedUntil,
+            'id' => $userId,
+        ]);
+    }
+
+    public function clearLoginAttempts(int $userId): void
+    {
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET login_attempts = 0, locked_until = NULL WHERE id = :id');
+        $statement->execute(['id' => $userId]);
+    }
+
+    public function updatePassword(int $userId, string $passwordHash): void
+    {
+        $statement = $this->pdo->prepare('UPDATE utilisateurs SET mot_de_passe = :mot_de_passe WHERE id = :id');
+        $statement->execute([
+            'mot_de_passe' => $passwordHash,
+            'id' => $userId,
+        ]);
+    }
+
+    public function markEmailVerified(int $userId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE utilisateurs SET email_verifie_le = COALESCE(email_verifie_le, datetime('now')) WHERE id = :id");
+        $statement->execute(['id' => $userId]);
+    }
+
+    public function createPasswordResetToken(int $userId, int $ttlMinutes = 60): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $token);
+        $expiresAt = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
+
+        $this->pdo->prepare('DELETE FROM reinitialisations_mot_de_passe WHERE utilisateur_id = :id OR expire_le < datetime("now") OR utilise_le IS NOT NULL')
+            ->execute(['id' => $userId]);
+
+        $statement = $this->pdo->prepare('INSERT INTO reinitialisations_mot_de_passe (utilisateur_id, token_hash, expire_le) VALUES (:utilisateur_id, :token_hash, :expire_le)');
+        $statement->execute([
+            'utilisateur_id' => $userId,
+            'token_hash' => $hash,
+            'expire_le' => $expiresAt,
+        ]);
+
+        return $token;
+    }
+
+    public function findValidPasswordResetToken(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $statement = $this->pdo->prepare('
+            SELECT pr.*, u.email
+            FROM reinitialisations_mot_de_passe pr
+            INNER JOIN utilisateurs u ON u.id = pr.utilisateur_id
+            WHERE pr.token_hash = :hash
+              AND pr.utilise_le IS NULL
+              AND pr.expire_le >= datetime("now")
+            LIMIT 1
+        ');
+        $statement->execute(['hash' => $hash]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    public function consumePasswordResetToken(int $tokenId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE reinitialisations_mot_de_passe SET utilise_le = datetime('now') WHERE id = :id AND utilise_le IS NULL");
+        $statement->execute(['id' => $tokenId]);
+    }
+
+    public function createEmailVerificationToken(int $userId, int $ttlHours = 48): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $token);
+        $expiresAt = date('Y-m-d H:i:s', time() + ($ttlHours * 3600));
+
+        $this->pdo->prepare('DELETE FROM verifications_email WHERE utilisateur_id = :id OR expire_le < datetime("now") OR verifie_le IS NOT NULL')
+            ->execute(['id' => $userId]);
+
+        $statement = $this->pdo->prepare('INSERT INTO verifications_email (utilisateur_id, token_hash, expire_le) VALUES (:utilisateur_id, :token_hash, :expire_le)');
+        $statement->execute([
+            'utilisateur_id' => $userId,
+            'token_hash' => $hash,
+            'expire_le' => $expiresAt,
+        ]);
+
+        return $token;
+    }
+
+    public function findValidEmailVerificationToken(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $statement = $this->pdo->prepare('
+            SELECT v.*, u.email
+            FROM verifications_email v
+            INNER JOIN utilisateurs u ON u.id = v.utilisateur_id
+            WHERE v.token_hash = :hash
+              AND v.verifie_le IS NULL
+              AND v.expire_le >= datetime("now")
+            LIMIT 1
+        ');
+        $statement->execute(['hash' => $hash]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    public function consumeEmailVerificationToken(int $tokenId): void
+    {
+        $statement = $this->pdo->prepare("UPDATE verifications_email SET verifie_le = datetime('now') WHERE id = :id AND verifie_le IS NULL");
+        $statement->execute(['id' => $tokenId]);
     }
 }

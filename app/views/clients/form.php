@@ -21,6 +21,12 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/nav.php'; ?>
+<?php $breadcrumbs = [
+  ['label' => 'Accueil', 'href' => '/'],
+  ['label' => 'Clients', 'href' => '/clients'],
+  ['label' => ($mode ?? '') === 'edit' ? 'Modifier un client' : 'Nouveau client'],
+]; require __DIR__ . '/../partials/breadcrumbs.php'; ?>
 <main>
     <div class="card">
         <h1><?= $client === null ? 'Ajouter un client' : 'Modifier le client' ?></h1>

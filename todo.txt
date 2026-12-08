@@ -3,49 +3,49 @@
 ## 1. Authentification
 - [x] Inscription
 - [x] Connexion et déconnexion
-- [ ] Mot de passe oublié
+- [x] Mot de passe oublié (demande + lien de réinitialisation)
 - [x] Session ou jeton (JWT) (session PHP mise en place)
-- [ ] Vérification de l'adresse e-mail
+- [x] Vérification de l'adresse e-mail (lien/token, vérification à l'ouverture)
 - [x] Mot de passe haché en base (password_hash / password_verify)
-- [ ] Jeton/réinitialisation avec date d'expiration
-- [ ] Message d'erreur de connexion non trop précis
-- [ ] Limite de tentatives de connexion
+- [x] Jeton/réinitialisation avec date d'expiration (usage unique)
+- [x] Message d'erreur de connexion non trop précis
+- [x] Limite de tentatives de connexion (verrouillage temporaire)
 - [ ] Secret/config sensible hors du code
 
 ## 2. Autorisation
 - [x] Rôles (admin, utilisateur/gestionnaire/client) définis
 - [x] Pages protégées selon le rôle (ex. catégories)
 - [ ] Routes d'API protégées (si API ajoutée)
-- [ ] Droits par action vérifiés partout (toutes les futures routes)
+- [x] Droits par action vérifiés partout (contrôles contrôleurs + garde globale des routes authentifiées)
 - [ ] Contrôle de propriété des données (accès aux données d'autrui par id)
 - [x] Contrôle côté serveur (pas seulement interface)
-- [ ] Vérifier qu'aucun rôle n'est accepté depuis le client
-- [ ] Protéger aussi les routes oubliées / nouvelles routes
+- [x] Vérifier qu'aucun rôle n'est accepté depuis le client (inscription force UTILISATEUR)
+- [x] Protéger aussi les routes oubliées / nouvelles routes (middleware global avant routage)
 
 ## 3. Navigation
 - [x] Routes (une adresse par écran) en place pour les écrans existants
 - [x] Page d'accueil
-- [ ] Menu principal clair
-- [ ] Fil d'Ariane
-- [ ] Page 404 personnalisée
-- [ ] Adapter le menu selon le rôle
+- [x] Menu principal clair (navigation partagée)
+- [x] Fil d'Ariane (écrans principaux)
+- [x] Page 404 personnalisée
+- [x] Adapter le menu selon le rôle
 - [ ] Vérifier les liens morts / retours arrière
 - [ ] Gérer l'état perdu au rafraîchissement (filtres/formulaires)
 
 ## 4. Liste
 - [x] Tableau/liste des catégories
 - [x] Tableau/liste des produits
-- [ ] Liste des clients (écran à intégrer au flux principal)
-- [ ] Pagination (clients/produits/autres listes)
-- [ ] Recherche
-- [ ] Filtres
-- [ ] Tri par colonne
-- [ ] État "liste vide" avec message
+- [x] Liste des clients (écran à intégrer au flux principal, routes/controller manquants)
+- [x] Pagination (clients/produits/autres listes)
+- [x] Recherche
+- [x] Filtres
+- [x] Tri par colonne
+- [x] État "liste vide" avec message
 - [ ] Éviter de tout charger d'un coup
 - [ ] Conserver filtres/recherche au retour
 
 ## 5. Détail
-- [ ] Fiche détail client
+- [x] Fiche détail client
 - [ ] Fiche détail produit
 - [ ] Fiche détail commande
 - [ ] Afficher les informations principales
@@ -71,12 +71,12 @@
 
 ## 7. Suppression
 - [x] Confirmation avant suppression (catégories/clients côté vues)
-- [ ] Suppression logique (actif/inactif) selon les entités
-- [ ] Suppression définitive (seulement si nécessaire)
+- [x] Suppression logique (actif/inactif) selon les entités (catégories/produits/utilisateurs)
+- [x] Suppression définitive (seulement si nécessaire, catégories seulement, bloquée si liée)
 - [ ] Corbeille / restauration (optionnel selon besoin)
-- [ ] Journal de l'action de suppression
-- [ ] Vérifier les données liées avant suppression (orphelins/cascade)
-- [ ] Contrôle de droit sur chaque suppression
+- [x] Journal de l'action de suppression/désactivation (historique_actions)
+- [x] Vérifier les données liées avant suppression (catégorie -> produits)
+- [x] Contrôle de droit sur chaque suppression/désactivation (rôles + garde globale)
 
 ## 8. Tableau de bord
 - [ ] Indicateurs clés (chiffres métier)

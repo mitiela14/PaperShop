@@ -1,4 +1,91 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Models;
-class Categorie extends BaseModel { protected string $table = 'categories'; }
+
+class Categorie extends BaseModel
+{
+    protected string $table = 'categories';
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function search(
+        string $search = '',
+        ?int $active = null,
+        string $sort = 'nom',
+        string $direction = 'asc',
+        ?int $limit = null,
+        int $offset = 0
+    ): array {
+        $sortColumns = [
+            'id' => 'id',
+            'nom' => 'nom',
+            'date_creation' => 'date_creation',
+            'actif' => 'actif',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['nom'];
+        $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+        [$where, $params] = $this->buildListConditions($search, $active);
+
+        $sql = 'SELECT * FROM categories';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+        $sql .= " ORDER BY \"{$orderBy}\" {$orderDirection}, id ASC";
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+            $params['limit'] = max(1, $limit);
+            $params['offset'] = max(0, $offset);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return $statement->fetchAll();
+    }
+
+    public function countWithFilters(string $search = '', ?int $active = null): int
+    {
+        [$where, $params] = $this->buildListConditions($search, $active);
+        $sql = 'SELECT COUNT(*) FROM categories';
+        if ($where !== '') {
+            $sql .= ' WHERE ' . $where;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildListConditions(string $search, ?int $active): array
+    {
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $conditions[] = "(nom LIKE :nom_search OR COALESCE(description, '') LIKE :description_search)";
+            $pattern = '%' . $search . '%';
+            $params['nom_search'] = $pattern;
+            $params['description_search'] = $pattern;
+        }
+        if ($active !== null) {
+            $conditions[] = 'actif = :active';
+            $params['active'] = $active;
+        }
+
+        return [implode(' AND ', $conditions), $params];
+    }
+
+    public function countProduits(int $categoryId): int
+    {
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :id');
+        $statement->execute(['id' => $categoryId]);
+        return (int) $statement->fetchColumn();
+    }
+}

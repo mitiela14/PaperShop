@@ -99,8 +99,7 @@ class Auth
     public static function requireLogin(): void
     {
         if (!self::check()) {
-            self::start();
-            $_SESSION['flash_error'] = 'Vous devez vous connecter pour accéder à cette page.';
+            self::flash('error', 'Vous devez vous connecter pour accéder à cette page.');
             \Flight::redirect('/login');
             exit;
         }
@@ -111,7 +110,11 @@ class Auth
         self::requireLogin();
 
         if (!self::hasRole(...$roles)) {
-            \Flight::halt(403, 'Accès refusé. Vous n\'avez pas les droits nécessaires.');
+            if (is_callable([\Flight::class, 'accessDenied'])) {
+                \Flight::accessDenied('Accès refusé. Vous n\'avez pas les droits nécessaires.');
+            } else {
+                \Flight::halt(403, 'Accès refusé. Vous n\'avez pas les droits nécessaires.');
+            }
             exit;
         }
     }
