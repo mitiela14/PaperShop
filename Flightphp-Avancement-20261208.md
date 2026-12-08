@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
+| Membre 1 (user git) | mitiela14 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004226 |
+| Membre 2 (user git) | nyandomm6-crypto |
+| ETU 2 (numéro étudiant du membre 2) | ETU004147 |
 | Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Nom du projet | PaperShop |
+| Adresse du dépôt Git | https://github.com/mitiela14/PaperShop.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [x] Le `README` permet de lancer le projet
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -42,7 +42,7 @@
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
 | 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
+| 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur |Terminé| 2026-12-07 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
