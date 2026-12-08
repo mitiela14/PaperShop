@@ -170,7 +170,7 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
@@ -179,10 +179,10 @@ Choix importants : contraintes `UNIQUE` (email, référence produit, numéro com
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
 
