@@ -56,7 +56,7 @@
 | Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
 | Liste des produits avec leur catégorie | [ ] | … | … |
 | Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 2026-12-08 | ETU 2 |
 | Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 2026-12-08 | ETU 1 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
