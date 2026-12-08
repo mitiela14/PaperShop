@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Models\HistoriqueAction;
 use App\Models\Role;
 use App\Models\Utilisateur;
 use App\Support\Auth;
@@ -13,11 +14,13 @@ class UtilisateurAdminController
 {
     private Utilisateur $utilisateurs;
     private Role $roles;
+    private HistoriqueAction $historique;
 
     public function __construct()
     {
         $this->utilisateurs = new Utilisateur();
         $this->roles = new Role();
+        $this->historique = new HistoriqueAction();
     }
 
     public function index(): void
@@ -272,6 +275,13 @@ class UtilisateurAdminController
             'actif' => $willBeActive ? 1 : 0,
             'date_modification' => date('Y-m-d H:i:s'),
         ]);
+        $this->historique->log(
+            Auth::id(),
+            $willBeActive ? 'reactiver' : 'desactiver',
+            'utilisateur',
+            $userId,
+            ['email' => $user['email'] ?? null, 'role' => $user['role_nom'] ?? null]
+        );
 
         Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
         \Flight::redirect('/admin/utilisateurs');
