@@ -40,7 +40,7 @@
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | Terminé | x |
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
-| 5 | Suppression logique et suppression définitive | À faire | … |
+| 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | À faire | … |
@@ -139,15 +139,14 @@
 
 **Règle choisie pour les données liées et justification :**
 
-- **Entités concernées (soft delete)** : `categories`, `produits`, `utilisateurs` (colonne `deleted_at` ajoutée dans `schema.sql`). La « suppression normale » côté UI/appelle `deleted_at = NOW()` et désactive l’enregistrement (`actif = 0`) pour les catégories/produits/utilisateurs ; la suppression SQL physique reste disponible uniquement en suppression définitive et réservée aux **administrateurs**.
-- **Listes/recherches** : tous les filtres/listes métier (`Categorie::search/countWithFilters`, `Produit::searchWithCategory/countWithCategoryFilters`, `Utilisateur::searchWithRoles/countWithRoleFilters`, recherches par email) excluent `deleted_at IS NULL`. Les sélections liées (ex. clients actifs, catégories dans les formulaires) continuent d’utiliser les requêtes existantes mais les enregistrements supprimés logiquement ne remontent plus car filtrés côté requêtes métier concernées ; en pratique, les formulaires de création n’affichent pas les éléments soft-deleted.
+- **Entités concernées (soft delete)** : `categories`, `produits`, `utilisateurs` (colonnes `deleted_at` ajoutées via `ALTER TABLE` ; voir `schema.sql` + `migration_etape5_deleted_at.sql`). La « suppression normale » côté UI appelle `deleted_at = NOW()` et désactive l’enregistrement (`actif = 0`) pour catégories/produits/utilisateurs ; la suppression SQL physique reste disponible uniquement en suppression définitive et réservée aux **administrateurs** (catégories).
+- **Listes/recherches** : filtres/listes métier excluent `deleted_at IS NULL` (`Categorie`, `Produit`, `Utilisateur`). Les formulaires de création n’affichent pas les éléments supprimés logiquement (sélections basées sur listes actives/filtrées).
 - **Données liées (blocage par défaut)** :
-  - **Catégories** : suppression logique autorisée uniquement si **aucun produit non supprimé** n’y est rattaché (`countProduits` sur `deleted_at IS NULL`) ; sinon message explicite invitant à désactiver. La **suppression définitive** (admin) est bloquée tant qu’il existe encore des produits liés (non supprimés). Pas de cascade automatique.
-  - **Produits** : suppression logique (`deleted_at`) sans suppression en base des lignes de commande/inventaire historiques ; les **commandes/lignes** (`details_commandes`) et **mouvements/inventaires** conservent leurs données (intégrité historique). Aucune cascade destructive.
-  - **Utilisateurs** : suppression logique ; on empêche de supprimer son **propre compte** et de supprimer le **dernier administrateur actif** (logique conservée). Les commandes restent rattachées via `client_id`/`utilisateur_id` (historique) : pas de cascade ni anonymisation forcée dans cette étape (à documenter comme choix assumé).
-- **Historique** : les actions sont journalisées (`supprimer_logique`, `supprimer_definitif`) dans `historique_actions` lorsque applicable.
+  - **Catégories** : suppression logique autorisée uniquement si **aucun produit non supprimé** n’y est rattaché ; sinon message invitant à désactiver. Suppression définitive (admin) bloquée si produits liés non supprimés. Pas de cascade.
+  - **Produits** : suppression logique, historique (commandes/lignes, mouvements/inventaires) conservé. Pas de cascade destructive.
+  - **Utilisateurs** : suppression logique avec gardes (pas soi-même, pas dernier admin actif). Données historiques conservées (pas d’anonymisation forcée dans cette étape).
+- **Historique** : journalisation via `historique_actions` pour désactivation/réactivation et suppressions logiques/définitives lorsque applicable.
 
----
 
 ## Étape 6 : Tableau de bord
 
