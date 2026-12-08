@@ -29,6 +29,7 @@
         <?php endif; ?>
 
         <form method="post" action="/register" novalidate>
+            <?= \App\Support\Csrf::field() ?>
             <div class="field">
                 <label for="nom">Nom *</label>
                 <input id="nom" name="nom" type="text" required value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">

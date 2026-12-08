@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Models\Utilisateur;
 use App\Support\Auth;
+use App\Support\Csrf;
 use Throwable;
 
 class AuthController
@@ -24,8 +25,9 @@ class AuthController
             return;
         }
 
+        $flashError = Auth::flash('error');
         \Flight::render('auth/register.php', [
-            'errors' => [],
+            'errors' => $flashError !== null ? ['global' => $flashError] : [],
             'old' => [],
         ]);
     }
@@ -36,6 +38,7 @@ class AuthController
             \Flight::redirect('/');
             return;
         }
+        Csrf::requireValid();
 
         $old = $this->oldInput();
         $errors = $this->validateRegister($old);
@@ -94,12 +97,14 @@ class AuthController
             return;
         }
 
+        Csrf::requireValid();
+
         $email = trim((string) \Flight::request()->data->email);
         $password = (string) \Flight::request()->data->mot_de_passe;
         $old = ['email' => $email];
         $errors = [];
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir un email valide.';
         }
 
@@ -143,6 +148,7 @@ class AuthController
 
     public function logout(): void
     {
+        Csrf::requireValid();
         Auth::logout();
         Auth::start();
         Auth::flash('success', 'Vous êtes déconnecté.');
@@ -156,8 +162,9 @@ class AuthController
             return;
         }
 
+        $flashError = Auth::flash('error');
         \Flight::render('auth/forgot-password.php', [
-            'errors' => [],
+            'errors' => $flashError !== null ? ['global' => $flashError] : [],
             'old' => ['email' => ''],
             'success' => Auth::flash('success'),
             'debugLink' => Auth::flash('debug_link'),
@@ -170,12 +177,13 @@ class AuthController
             \Flight::redirect('/');
             return;
         }
+        Csrf::requireValid();
 
         $email = trim((string) \Flight::request()->data->email);
         $old = ['email' => $email];
         $errors = [];
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir un email valide.';
             \Flight::render('auth/forgot-password.php', [
                 'errors' => $errors,
@@ -209,8 +217,9 @@ class AuthController
         $token = trim((string) (\Flight::request()->query->token ?? ''));
         $record = $token !== '' ? $this->utilisateurs->findValidPasswordResetToken($token) : null;
 
+        $flashError = Auth::flash('error');
         \Flight::render('auth/reset-password.php', [
-            'errors' => [],
+            'errors' => $flashError !== null ? ['global' => $flashError] : [],
             'token' => $token,
             'valid' => $record !== null,
             'success' => null,
@@ -223,6 +232,7 @@ class AuthController
             \Flight::redirect('/');
             return;
         }
+        Csrf::requireValid();
 
         $token = trim((string) \Flight::request()->data->token);
         $password = (string) \Flight::request()->data->mot_de_passe;
@@ -307,13 +317,21 @@ class AuthController
 
         if ($data['nom'] === '' || mb_strlen($data['nom']) < 2) {
             $errors['nom'] = 'Le nom doit contenir au moins 2 caractères.';
+        } elseif (mb_strlen($data['nom']) > 100) {
+            $errors['nom'] = 'Le nom ne peut pas dépasser 100 caractères.';
         }
 
         if ($data['prenom'] !== '' && mb_strlen($data['prenom']) < 2) {
             $errors['prenom'] = 'Le prénom doit contenir au moins 2 caractères.';
+        } elseif (mb_strlen($data['prenom']) > 100) {
+            $errors['prenom'] = 'Le prénom ne peut pas dépasser 100 caractères.';
         }
 
-        if ($data['email'] === '' || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+        if (
+            $data['email'] === ''
+            || mb_strlen($data['email']) > 150
+            || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)
+        ) {
             $errors['email'] = 'Veuillez saisir un email valide.';
         }
 

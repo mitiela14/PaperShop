@@ -33,6 +33,7 @@
             <div class="links"><a href="/mot-de-passe-oublie">Demander un nouveau lien</a></div>
         <?php else: ?>
             <form method="post" action="/reset-password">
+                <?= \App\Support\Csrf::field() ?>
                 <input type="hidden" name="token" value="<?= htmlspecialchars($token ?? '', ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="field">

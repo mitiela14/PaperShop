@@ -19,6 +19,7 @@
         .secondary { background: #607d8b; }
         .danger { background: #c62828; }
         .error-box { margin-bottom: 16px; padding: 11px 13px; border-radius: 5px; background: #ffebee; color: #b71c1c; }
+        .field-error { margin-top: 5px; color: #c62828; font-size: 13px; }
         .hint { margin-top: 5px; color: #666; font-size: 13px; }
         .empty { padding: 12px; border-radius: 5px; background: #fff3e0; color: #8a4b08; }
         @media (max-width: 620px) { .line { grid-template-columns: 1fr 1fr; } .line .product-field { grid-column: 1 / -1; } }
@@ -36,6 +37,8 @@ require __DIR__ . '/../partials/breadcrumbs.php';
 $selectedProducts = is_array($data['produit_id'] ?? null) ? $data['produit_id'] : [''];
 $selectedQuantities = is_array($data['quantite'] ?? null) ? $data['quantite'] : [''];
 $lineCount = max(1, count($selectedProducts));
+$productErrors = is_array($errors['produit_id'] ?? null) ? $errors['produit_id'] : [];
+$quantityErrors = is_array($errors['quantite'] ?? null) ? $errors['quantite'] : [];
 ?>
 <main>
     <section class="card">
@@ -53,6 +56,7 @@ $lineCount = max(1, count($selectedProducts));
         <?php endif; ?>
 
         <form method="post" action="/mouvements-stock/nouveau">
+            <?= \App\Support\Csrf::field() ?>
             <div class="field">
                 <label for="point_vente_id">Point de vente *</label>
                 <?php $selectedPoint = (string) ($data['point_vente_id'] ?? ''); ?>
@@ -64,7 +68,7 @@ $lineCount = max(1, count($selectedProducts));
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <?php if (!empty($errors['point_vente_id'])): ?><div class="error-box"><?= htmlspecialchars($errors['point_vente_id'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                <?php if (!empty($errors['point_vente_id'])): ?><div class="field-error"><?= htmlspecialchars($errors['point_vente_id'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <div class="field">
@@ -76,11 +80,13 @@ $lineCount = max(1, count($selectedProducts));
                     <option value="AJUSTEMENT" <?= $selectedType === 'AJUSTEMENT' ? 'selected' : '' ?>>Ajustement du stock</option>
                 </select>
                 <p class="hint" id="quantity-hint">Saisissez la quantité à ajouter à chaque produit.</p>
+                <?php if (!empty($errors['type_mouvement'])): ?><div class="field-error"><?= htmlspecialchars($errors['type_mouvement'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <div class="field">
                 <label for="motif">Motif</label>
                 <textarea id="motif" name="motif" maxlength="500"><?= htmlspecialchars($data['motif'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                <?php if (!empty($errors['motif'])): ?><div class="field-error"><?= htmlspecialchars($errors['motif'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <h2>Produits</h2>
@@ -100,11 +106,13 @@ $lineCount = max(1, count($selectedProducts));
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if (!empty($productErrors[$index])): ?><div class="field-error"><?= htmlspecialchars((string) $productErrors[$index], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                         </div>
                         <div class="field">
                             <label>Quantité *</label>
                             <input name="quantite[]" type="number" min="<?= $selectedType === 'AJUSTEMENT' ? '0' : '1' ?>"
                                    step="1" required value="<?= htmlspecialchars((string) ($selectedQuantities[$index] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if (!empty($quantityErrors[$index])): ?><div class="field-error"><?= htmlspecialchars((string) $quantityErrors[$index], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                         </div>
                         <button class="btn danger remove-line" type="button" aria-label="Retirer ce produit">Retirer</button>
                     </div>
@@ -174,5 +182,6 @@ $lineCount = max(1, count($selectedProducts));
     updateQuantityFields();
 })();
 </script>
+<?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
 </html>

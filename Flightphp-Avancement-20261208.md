@@ -39,7 +39,7 @@
 | 1 | Produits et catégories | À faire | … |
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
+| 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
@@ -108,15 +108,24 @@
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi (bouton désactivé ou jeton)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Connexion (`/login`) | Email obligatoire, format valide, 150 caractères maximum ; mot de passe obligatoire ; compte actif et non verrouillé | « Veuillez saisir un email valide. » ; « Le mot de passe est obligatoire. » ; « Identifiants invalides ou compte indisponible. » |
+| Inscription (`/register`) | Nom obligatoire de 2 à 100 caractères ; prénom facultatif de 2 à 100 caractères ; email valide de 150 caractères maximum ; mot de passe d'au moins 8 caractères ; confirmation identique au mot de passe | « Le nom doit contenir au moins 2 caractères. » ; « Le nom ne peut pas dépasser 100 caractères. » ; « Veuillez saisir un email valide. » ; « Le mot de passe doit contenir au moins 8 caractères. » ; « La confirmation ne correspond pas au mot de passe. » |
+| Mot de passe oublié (`/mot-de-passe-oublie`) | Email obligatoire, format valide, 150 caractères maximum | « Veuillez saisir un email valide. » |
+| Réinitialisation (`/reset-password`) | Jeton valide et non expiré ; mot de passe d'au moins 8 caractères ; confirmation identique | « Ce lien de réinitialisation est invalide ou expiré. » ; « Le mot de passe doit contenir au moins 8 caractères. » ; « La confirmation ne correspond pas au mot de passe. » |
+| Catégories (`/categories/nouvelle`, `/categories/@id/modifier`) | Nom obligatoire, 255 caractères maximum et unique ; description de 1000 caractères maximum ; état limité à 0 ou 1 lors d'une modification | « Le nom est obligatoire. » ; « Le nom ne peut pas dépasser 255 caractères. » ; « Cette catégorie existe déjà. » ; « La description ne peut pas dépasser 1000 caractères. » ; « Veuillez sélectionner un état valide. » |
+| Produits (`/produits/nouveau`, `/produits/@id/modifier`) | Référence obligatoire, 100 caractères maximum et unique ; nom obligatoire, 150 caractères maximum ; description de 1000 caractères maximum ; prix, stock et seuil entiers positifs ou nuls ; catégorie existante ; état limité à 0 ou 1 ; motif de changement de prix de 255 caractères maximum | « La référence est obligatoire. » ; « Cette référence est déjà utilisée. » ; « Le nom du produit est obligatoire. » ; « Le prix doit être un entier positif ou nul. » ; « Veuillez sélectionner une catégorie valide. » ; « Veuillez sélectionner un état valide. » |
+| Utilisateurs admin (`/admin/utilisateurs/nouveau`, `/admin/utilisateurs/@id/modifier`) | Nom de 2 à 100 caractères ; prénom de 2 à 100 caractères s'il est rempli ; email valide, 150 caractères maximum et unique ; téléphone de 30 caractères maximum ; adresse de 255 caractères maximum ; rôle existant ; état limité à 0 ou 1 ; mot de passe d'au moins 8 caractères avec confirmation ; impossible de désactiver son propre compte ou le dernier administrateur actif | « Le nom doit contenir au moins 2 caractères. » ; « Veuillez saisir une adresse email valide. » ; « Cette adresse email est déjà utilisée. » ; « Veuillez sélectionner un rôle valide. » ; « Le mot de passe doit contenir au moins 8 caractères. » ; « La confirmation ne correspond pas au mot de passe. » ; « Vous ne pouvez pas désactiver votre compte ni retirer votre propre rôle administrateur. » |
+| Mouvements de stock (`/mouvements-stock/nouveau`) | Point de vente actif obligatoire ; type limité à `ENTREE`, `SORTIE` ou `AJUSTEMENT` ; motif de 500 caractères maximum ; au moins une ligne ; chaque produit doit exister, être actif et apparaître une seule fois ; quantité entière supérieure à zéro (ou positive ou nulle pour un ajustement) ; stock suffisant pour une sortie | « Sélectionnez un point de vente valide. » ; « Sélectionnez un type de mouvement valide. » ; « Choisissez un produit. » ; « Ce produit est déjà présent dans le mouvement. » ; « Saisissez une quantité entière. » ; « La quantité doit être supérieure à zéro. » ; « Stock insuffisant pour … » |
+
+> Tous les formulaires POST sont protégés par un jeton CSRF vérifié côté serveur (`app/Support/Csrf.php`) et le bouton d'envoi est désactivé pendant la soumission (`app/views/partials/loading.php`), ce qui couvre la protection contre le double envoi.
 
 ---
 
