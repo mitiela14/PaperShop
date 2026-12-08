@@ -29,6 +29,10 @@ $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
 $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 $router->get('/verification-email', [AuthController::class, 'verifyEmail']);
 
+$router->get('/profil', [\App\Controller\ProfilController::class, 'show']);
+$router->post('/profil', [\App\Controller\ProfilController::class, 'updateProfile']);
+$router->post('/profil/mot-de-passe', [\App\Controller\ProfilController::class, 'updatePassword']);
+
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);
 $router->post('/categories', [CategorieController::class, 'store']);

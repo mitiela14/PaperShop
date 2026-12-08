@@ -66,6 +66,7 @@ $isActive = static function (string $href, string $currentPath): bool {
           <?= htmlspecialchars(trim(($navUser['prenom'] ?? '') . ' ' . ($navUser['nom'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
           (<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?>)
         </span>
+        <a class="ps-nav__link <?= $isActive('/profil', $currentPath) ? 'is-active' : '' ?>" href="/profil">Mon profil</a>
         <form method="post" action="/logout" style="margin:0;">
           <?= \App\Support\Csrf::field() ?>
           <button class="ps-nav__logout" type="submit">Déconnexion</button>
