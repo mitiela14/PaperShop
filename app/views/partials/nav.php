@@ -17,6 +17,9 @@ if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT'],
 if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
     $items[] = ['label' => 'Mouvements de stock', 'href' => '/mouvements-stock', 'roles' => ['ADMINISTRATEUR', 'GESTIONNAIRE']];
 }
+if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT'], true)) {
+    $items[] = ['label' => 'Commandes', 'href' => '/commandes', 'roles' => ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT']];
+}
 if ($role === 'ADMINISTRATEUR') {
     $items[] = ['label' => 'Utilisateurs', 'href' => '/admin/utilisateurs', 'roles' => ['ADMINISTRATEUR']];
 }

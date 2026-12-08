@@ -44,6 +44,7 @@ class CommandeController
                     $offset
                 ),
             ]);
+            
         } catch (DomainException $exception) {
             \Flight::json(['error' => $exception->getMessage()], 403);
         } catch (Throwable $exception) {

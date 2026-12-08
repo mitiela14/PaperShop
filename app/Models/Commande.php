@@ -155,13 +155,58 @@ class Commande extends BaseModel
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listVisible(int $userId, string $role, int $limit = 50, int $offset = 0): array
+    public function listVisible(
+        int $userId,
+        string $role,
+        int $limit = 50,
+        int $offset = 0,
+        string $search = '',
+        ?string $status = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+        string $sort = 'date_commande',
+        string $direction = 'desc'
+    ): array
     {
-        [$where, $params] = $this->visibilityCondition($userId, $role);
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            $search,
+            $status,
+            $dateFrom,
+            $dateTo
+        );
         $params['limit'] = min(100, max(1, $limit));
         $params['offset'] = max(0, $offset);
 
-        return $this->fetchOrders($where, $params, true);
+        return $this->fetchOrders($where, $params, true, $sort, $direction);
+    }
+
+    public function countVisible(
+        int $userId,
+        string $role,
+        string $search = '',
+        ?string $status = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null
+    ): int {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            $search,
+            $status,
+            $dateFrom,
+            $dateTo
+        );
+        $statement = $this->pdo->prepare('
+            SELECT COUNT(*)
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where
+        );
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
     }
 
     /**
@@ -208,8 +253,24 @@ class Commande extends BaseModel
      * @param array<string, int> $params
      * @return array<int, array<string, mixed>>
      */
-    private function fetchOrders(string $where, array $params, bool $paginate): array
+    private function fetchOrders(
+        string $where,
+        array $params,
+        bool $paginate,
+        string $sort = 'date_commande',
+        string $direction = 'desc'
+    ): array
     {
+        $sortColumns = [
+            'numero_commande' => 'c.numero_commande',
+            'date_commande' => 'c.date_commande',
+            'statut' => 'c.statut',
+            'montant_net' => 'c.montant_net',
+            'client' => 'client.nom',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['date_commande'];
+        $orderDirection = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+
         $sql = '
             SELECT c.*,
                    client.nom AS client_nom,
@@ -224,7 +285,7 @@ class Commande extends BaseModel
             LEFT JOIN utilisateurs creator ON creator.id = c.utilisateur_id
             INNER JOIN points_vente pv ON pv.id = c.point_vente_id
             ' . $where . '
-            ORDER BY c.date_commande DESC, c.id DESC
+            ORDER BY ' . $orderBy . ' ' . $orderDirection . ', c.id DESC
         ';
         if ($paginate) {
             $sql .= ' LIMIT :limit OFFSET :offset';
@@ -272,6 +333,64 @@ class Commande extends BaseModel
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function listingConditions(
+        int $userId,
+        string $role,
+        string $search,
+        ?string $status,
+        ?string $dateFrom,
+        ?string $dateTo
+    ): array {
+        [$where, $params] = $this->visibilityCondition($userId, $role);
+        $conditions = [];
+
+        if ($search !== '') {
+            $conditions[] = '(
+                c.numero_commande LIKE :search_number
+                OR client.nom LIKE :search_name
+                OR COALESCE(client.prenom, \'\') LIKE :search_first_name
+                OR client.email LIKE :search_email
+                OR EXISTS (
+                    SELECT 1
+                    FROM details_commandes search_line
+                    INNER JOIN produits search_product ON search_product.id = search_line.produit_id
+                    WHERE search_line.commande_id = c.id
+                      AND (search_product.nom LIKE :search_product_name
+                           OR search_product.reference LIKE :search_product_reference)
+                )
+            )';
+            $pattern = '%' . $search . '%';
+            $params['search_number'] = $pattern;
+            $params['search_name'] = $pattern;
+            $params['search_first_name'] = $pattern;
+            $params['search_email'] = $pattern;
+            $params['search_product_name'] = $pattern;
+            $params['search_product_reference'] = $pattern;
+        }
+
+        if ($status !== null) {
+            $conditions[] = 'c.statut = :status';
+            $params['status'] = $status;
+        }
+        if ($dateFrom !== null) {
+            $conditions[] = 'date(c.date_commande) >= :date_from';
+            $params['date_from'] = $dateFrom;
+        }
+        if ($dateTo !== null) {
+            $conditions[] = 'date(c.date_commande) <= :date_to';
+            $params['date_to'] = $dateTo;
+        }
+
+        if ($conditions !== []) {
+            $where .= ($where === '' ? 'WHERE ' : ' AND ') . implode(' AND ', $conditions);
+        }
+
+        return [$where, $params];
     }
 
     private function assertCanEdit(array $order, int $actorId, string $role): void
