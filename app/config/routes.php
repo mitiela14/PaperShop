@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 use App\Controller\AuthController;
 use App\Controller\CategorieController;
+use App\Controller\CommandePageController;
 use App\Controller\CommandeController;
 use App\Controller\HomeController;
 use App\Controller\ProduitController;
 use App\Controller\StockController;
 use App\Controller\UtilisateurAdminController;
+use App\Controller\AccueilController;
 
 /** @var \flight\net\Router $router */
 
-$router->get('/', [HomeController::class, 'index']);
+$router->get('/', [AccueilController::class, 'index']);
+$router->get('/admin', [HomeController::class, 'index']);
 $router->get('/test-pdo', [HomeController::class, 'testPdo']);
 
 $router->get('/register', [AuthController::class, 'showRegister']);
@@ -54,6 +57,14 @@ $router->get('/mouvements-stock', [StockController::class, 'index']);
 $router->get('/mouvements-stock/nouveau', [StockController::class, 'create']);
 $router->post('/mouvements-stock/nouveau', [StockController::class, 'store']);
 $router->get('/mouvements-stock/@id', [StockController::class, 'show']);
+
+$router->get('/commandes', [CommandePageController::class, 'index']);
+$router->get('/commandes/nouvelle', [CommandePageController::class, 'create']);
+$router->post('/commandes/nouvelle', [CommandePageController::class, 'store']);
+$router->get('/commandes/@id', [CommandePageController::class, 'show']);
+$router->get('/commandes/@id/modifier', [CommandePageController::class, 'edit']);
+$router->post('/commandes/@id/lignes', [CommandePageController::class, 'replaceLines']);
+$router->post('/commandes/@id/statut', [CommandePageController::class, 'changeStatus']);
 
 $router->get('/api/commandes', [CommandeController::class, 'index']);
 $router->post('/api/commandes', [CommandeController::class, 'store']);

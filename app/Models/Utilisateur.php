@@ -118,6 +118,25 @@ class Utilisateur extends BaseModel
         return $this->searchWithRoles();
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getActiveClients(): array
+    {
+        $nameColumns = $this->supportsPrenom()
+            ? 'u.nom, u.prenom,'
+            : 'u.nom,';
+        $statement = $this->pdo->query("
+            SELECT u.id, {$nameColumns} u.email
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            WHERE u.actif = 1 AND r.nom = 'CLIENT'
+            ORDER BY u.nom ASC, u.id ASC
+        ");
+
+        return $statement->fetchAll();
+    }
+
     public function supportsPrenom(): bool
     {
         $statement = $this->pdo->query('PRAGMA table_info("utilisateurs")');

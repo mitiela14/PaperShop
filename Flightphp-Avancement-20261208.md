@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
+| 1 | Produits et catégories | Terminé | x |
 | 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
+| 3 | Tri, recherche et filtres | Terminé | x |
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
@@ -69,7 +69,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-07 | ETU 2 |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-07 | Les deux |
 | Création d'une commande avec plusieurs lignes | [ ] | … | … |
 | Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
 | Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
@@ -92,7 +92,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [] | … | … |
 | Recherche textuelle avec délai de déclenchement | [ ] | … | … |
 | Filtres (statut, date, catégorie) | [ ] | … | … |
 | Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |

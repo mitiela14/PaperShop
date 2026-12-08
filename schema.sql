@@ -431,3 +431,7 @@ CREATE TABLE IF NOT EXISTS verifications_email (
 
 CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
+
+
+ALTER TABLE utilisateurs
+ADD COLUMN prenom TEXT;
