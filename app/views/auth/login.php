@@ -560,6 +560,7 @@
         <?php endif; ?>
 
         <form method="post" action="/login" novalidate>
+          <?= \App\Support\Csrf::field() ?>
           <div class="field">
             <label for="email">Adresse email</label>
             <div class="input-wrap">

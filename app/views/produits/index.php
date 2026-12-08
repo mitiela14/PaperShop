@@ -151,6 +151,7 @@
                                 <a class="btn secondary" href="/produits/<?= (int) $product['id'] ?>/modifier">Modifier</a>
                                 <form method="post" action="/produits/<?= (int) $product['id'] ?>/etat"
                                       onsubmit="return confirm('<?= (int) $product['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?> ce produit ?');">
+                                    <?= \App\Support\Csrf::field() ?>
                                     <button class="btn <?= (int) $product['actif'] === 1 ? 'danger' : 'success' ?>" type="submit">
                                         <?= (int) $product['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?>
                                     </button>

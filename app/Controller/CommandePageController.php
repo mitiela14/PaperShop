@@ -9,6 +9,7 @@ use App\Models\PointVente;
 use App\Models\Produit;
 use App\Models\Utilisateur;
 use App\Support\Auth;
+use App\Support\Csrf;
 use DateTimeImmutable;
 use DomainException;
 use InvalidArgumentException;
@@ -126,6 +127,7 @@ class CommandePageController
     public function store(): void
     {
         $this->requireCreateAccess();
+        Csrf::requireValid();
         $data = $this->requestData();
         $clientId = $this->parseId($data['client_id'] ?? null);
         $pointVenteId = $this->parseId($data['point_vente_id'] ?? null);
@@ -200,6 +202,7 @@ class CommandePageController
     public function replaceLines(string $id): void
     {
         $this->requireEditAccess();
+        Csrf::requireValid();
         $order = $this->findVisibleOrder($id);
         if ($order === null) {
             Auth::flash('error', 'Commande introuvable.');
@@ -228,6 +231,7 @@ class CommandePageController
     public function changeStatus(string $id): void
     {
         $this->requireOrderAccess();
+        Csrf::requireValid();
         $order = $this->findVisibleOrder($id);
         if ($order === null) {
             Auth::flash('error', 'Commande introuvable.');
@@ -261,6 +265,11 @@ class CommandePageController
      */
     private function renderForm(?array $order, array $data, array $errors): void
     {
+        $flashError = Auth::flash('error');
+        if ($flashError !== null && !isset($errors['global'])) {
+            $errors['global'] = $flashError;
+        }
+
         $products = array_values(array_filter(
             $this->produits->getAll('nom', 'ASC'),
             static fn(array $product): bool => (int) $product['actif'] === 1

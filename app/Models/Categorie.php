@@ -82,6 +82,21 @@ class Categorie extends BaseModel
         return [implode(' AND ', $conditions), $params];
     }
 
+    public function nomExists(string $nom, ?int $ignoreId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM categories WHERE nom = :nom';
+        $params = ['nom' => $nom];
+        if ($ignoreId !== null) {
+            $sql .= ' AND id <> :id';
+            $params['id'] = $ignoreId;
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn() > 0;
+    }
+
     public function countProduits(int $categoryId): int
     {
         $statement = $this->pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :id');

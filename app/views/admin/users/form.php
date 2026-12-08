@@ -37,6 +37,7 @@
         <?php endif; ?>
 
         <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" novalidate>
+            <?= \App\Support\Csrf::field() ?>
             <div class="field">
                 <label for="nom">Nom *</label>
                 <input id="nom" name="nom" type="text" maxlength="100" required
@@ -64,11 +65,13 @@
                 <label for="telephone">Téléphone</label>
                 <input id="telephone" name="telephone" type="text" maxlength="30"
                        value="<?= htmlspecialchars($data['telephone'] ?? $user['telephone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <?php if (!empty($errors['telephone'])): ?><div class="field-error"><?= htmlspecialchars($errors['telephone'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <div class="field">
                 <label for="adresse">Adresse</label>
                 <textarea id="adresse" name="adresse" maxlength="255"><?= htmlspecialchars($data['adresse'] ?? $user['adresse'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                <?php if (!empty($errors['adresse'])): ?><div class="field-error"><?= htmlspecialchars($errors['adresse'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </div>
 
             <div class="field">

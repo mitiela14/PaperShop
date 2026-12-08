@@ -128,6 +128,7 @@
                             <a class="btn secondary" href="/admin/utilisateurs/<?= (int) $user['id'] ?>/modifier">Modifier</a>
                             <form method="post" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/etat"
                                   onsubmit="return confirm('<?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?> ce compte ?');">
+                                <?= \App\Support\Csrf::field() ?>
                                 <button class="btn <?= (int) $user['actif'] === 1 ? 'danger' : 'success' ?>" type="submit">
                                     <?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?>
                                 </button>

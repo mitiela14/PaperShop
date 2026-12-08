@@ -9,6 +9,7 @@ use App\Models\MouvementStock;
 use App\Models\PointVente;
 use App\Models\Produit;
 use App\Support\Auth;
+use App\Support\Csrf;
 use InvalidArgumentException;
 use PDOException;
 use RuntimeException;
@@ -49,6 +50,7 @@ class StockController
     public function store(): void
     {
         $this->requireStockManager();
+        Csrf::requireValid();
 
         $request = \Flight::request()->data;
         $productIds = is_array($request->produit_id) ? array_values($request->produit_id) : [];
@@ -64,8 +66,9 @@ class StockController
             'motif' => $motif,
         ];
 
-        if ($pointVenteId === false || $pointVenteId < 1) {
-            $this->renderForm($data, ['point_vente_id' => 'Sélectionnez un point de vente valide.']);
+        $errors = $this->validateStockInput($productIds, $quantities, $pointVenteId, $type, $motif);
+        if ($errors !== []) {
+            $this->renderForm($data, $errors);
             return;
         }
 
@@ -270,11 +273,75 @@ class StockController
     }
 
     /**
+     * Valide les champs du formulaire pour afficher les erreurs près des champs.
+     * Les règles métier (stock insuffisant, produit inactif) restent vérifiées
+     * dans mouvementStock().
+     *
+     * @param array<int, mixed> $productIds
+     * @param array<int, mixed> $quantities
+     * @return array<string, mixed>
+     */
+    private function validateStockInput(
+        array $productIds,
+        array $quantities,
+        $pointVenteId,
+        string $type,
+        string $motif
+    ): array {
+        $errors = [];
+
+        if ($pointVenteId === false || $pointVenteId < 1) {
+            $errors['point_vente_id'] = 'Sélectionnez un point de vente valide.';
+        }
+
+        if (!in_array($type, ['ENTREE', 'SORTIE', 'AJUSTEMENT'], true)) {
+            $errors['type_mouvement'] = 'Sélectionnez un type de mouvement valide.';
+        }
+
+        if (mb_strlen($motif) > 500) {
+            $errors['motif'] = 'Le motif ne peut pas dépasser 500 caractères.';
+        }
+
+        if ($productIds === [] || count($productIds) !== count($quantities)) {
+            $errors['global'] = 'Ajoutez au moins un produit avec sa quantité.';
+            return $errors;
+        }
+
+        $seenProducts = [];
+        foreach ($productIds as $index => $rawProductId) {
+            $productId = filter_var($rawProductId, FILTER_VALIDATE_INT);
+            if ($productId === false || $productId < 1) {
+                $errors['produit_id'][$index] = 'Choisissez un produit.';
+            } elseif (isset($seenProducts[$productId])) {
+                $errors['produit_id'][$index] = 'Ce produit est déjà présent dans le mouvement.';
+            } else {
+                $seenProducts[$productId] = true;
+            }
+
+            $quantity = filter_var($quantities[$index] ?? null, FILTER_VALIDATE_INT);
+            if ($quantity === false) {
+                $errors['quantite'][$index] = 'Saisissez une quantité entière.';
+            } elseif ($type === 'AJUSTEMENT' && $quantity < 0) {
+                $errors['quantite'][$index] = 'La quantité cible doit être positive ou nulle.';
+            } elseif ($type !== 'AJUSTEMENT' && $quantity < 1) {
+                $errors['quantite'][$index] = 'La quantité doit être supérieure à zéro.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * @param array<string, mixed> $data
-     * @param array<string, string> $errors
+     * @param array<string, mixed> $errors
      */
     private function renderForm(array $data, array $errors): void
     {
+        $flashError = Auth::flash('error');
+        if ($flashError !== null && !isset($errors['global'])) {
+            $errors['global'] = $flashError;
+        }
+
         $products = array_values(array_filter(
             $this->produits->getAll('nom', 'ASC'),
             static fn(array $product): bool => (int) $product['actif'] === 1

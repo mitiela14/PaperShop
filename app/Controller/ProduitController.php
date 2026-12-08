@@ -8,6 +8,7 @@ use App\Models\Categorie;
 use App\Models\HistoriqueAction;
 use App\Models\Produit;
 use App\Support\Auth;
+use App\Support\Csrf;
 use PDOException;
 
 class ProduitController
@@ -146,6 +147,7 @@ class ProduitController
     public function store(): void
     {
         $this->requireManager();
+        Csrf::requireValid();
         $data = $this->requestData();
         $errors = $this->validate($data);
 
@@ -192,6 +194,7 @@ class ProduitController
     public function update(string $id): void
     {
         $this->requireManager();
+        Csrf::requireValid();
         $productId = (int) $id;
         $product = $this->produits->find($productId);
 
@@ -237,6 +240,7 @@ class ProduitController
     public function toggleActive(string $id): void
     {
         $this->requireManager();
+        Csrf::requireValid();
         $product = $this->produits->find((int) $id);
 
         if ($product === null) {
@@ -269,6 +273,11 @@ class ProduitController
      */
     private function renderForm(?array $product, array $data, array $errors): void
     {
+        $flashError = Auth::flash('error');
+        if ($flashError !== null && !isset($errors['global'])) {
+            $errors['global'] = $flashError;
+        }
+
         \Flight::render('produits/form.php', [
             'product' => $product,
             'data' => $data,
@@ -310,12 +319,24 @@ class ProduitController
 
         if ($data['reference'] === '') {
             $errors['reference'] = 'La référence est obligatoire.';
+        } elseif (mb_strlen($data['reference']) > 100) {
+            $errors['reference'] = 'La référence ne peut pas dépasser 100 caractères.';
         } elseif ($this->produits->referenceExists($data['reference'], $ignoreId)) {
             $errors['reference'] = 'Cette référence est déjà utilisée.';
         }
 
         if ($data['nom'] === '') {
             $errors['nom'] = 'Le nom du produit est obligatoire.';
+        } elseif (mb_strlen($data['nom']) > 150) {
+            $errors['nom'] = 'Le nom ne peut pas dépasser 150 caractères.';
+        }
+
+        if (mb_strlen($data['description']) > 1000) {
+            $errors['description'] = 'La description ne peut pas dépasser 1000 caractères.';
+        }
+
+        if (mb_strlen($data['motif']) > 255) {
+            $errors['motif'] = 'Le motif ne peut pas dépasser 255 caractères.';
         }
 
         foreach (['prix_vente' => 'Le prix', 'quantite_stock' => 'Le stock', 'seuil_alerte' => 'Le seuil d’alerte'] as $field => $label) {
