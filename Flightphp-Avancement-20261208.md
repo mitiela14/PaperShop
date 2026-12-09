@@ -163,12 +163,45 @@
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+> **Partie back réalisée le 2026-12-09 —**
+>
+> - **Endpoint** : `GET /api/tableau-de-bord` (réponse JSON), accès réservé aux rôles **ADMINISTRATEUR** et **GESTIONNAIRE**.
+> - **Modèle** (`App\Models\Commande`) : `dashboardSummary()` (commandes du jour, CA livré, commandes en attente, total net, panier moyen), `dashboardDailySeries()` (série d’évolution), `visibleTotals()` (totaux d’une liste filtrée, prêts pour l’affichage).
+> - **Périodes acceptées** (`periode=…`) : `aujourdhui`, `7j`, `30j`, `mois`, `personnalise` (`du`/`au`, format `AAAA-MM-JJ`, 366 jours max). Les dates invalides renvoient une liste d’erreurs explicites et une période par défaut.
+> - **Règles** : CA = commandes **livrées** (`delivered`) ; en attente = `draft` + `validated` ; total net = toutes les commandes de la période (mêmes règles que la liste) ; panier moyen = CA livré / nombre de livrées.
+
+
+**Type de graphique choisi et justification :** **barres verticales** (histogramme), une barre par jour / semaine / mois selon la durée de la période (agrégation automatique côté back : ≤ 31 jours → jour, ≤ 120 jours → semaine, sinon mois). Les barres sont adaptées à une grandeur **additive** comme le chiffre d’affaires : elles comparent des montants discrets sur des périodes successives, sans suggérer une continuité artificielle. Le front devra fournir un tableau de données accessible en complément du graphique.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+SELECT COUNT(*) AS orders_count,
+       COALESCE(SUM(c.montant_net), 0) AS total_net,
+       COALESCE(SUM(CASE WHEN c.statut = 'delivered' THEN 1 ELSE 0 END), 0) AS delivered_count,
+       COALESCE(SUM(CASE WHEN c.statut = 'delivered' THEN c.montant_net ELSE 0 END), 0) AS delivered_net,
+       COALESCE(SUM(CASE WHEN c.statut IN ('draft', 'validated') THEN 1 ELSE 0 END), 0) AS pending_count,
+       COALESCE(SUM(CASE WHEN c.statut = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled_count
+FROM commandes c
+INNER JOIN utilisateurs client ON client.id = c.client_id
+WHERE date(c.date_commande) >= :date_from
+  AND date(c.date_commande) <= :date_to;
+-- Le WHERE inclut aussi la visibilité selon le rôle (voir Commande::listingConditions()).
+```
+
+Série utilisée pour le graphique (regroupement jour/semaine/mois fait ensuite en PHP) :
+
+```sql
+SELECT date(c.date_commande) AS jour,
+       COUNT(*) AS orders_count,
+       COALESCE(SUM(CASE WHEN c.statut = 'delivered' THEN c.montant_net ELSE 0 END), 0) AS revenue_net,
+       COALESCE(SUM(CASE WHEN c.statut IN ('draft', 'validated') THEN 1 ELSE 0 END), 0) AS pending_count
+FROM commandes c
+INNER JOIN utilisateurs client ON client.id = c.client_id
+WHERE date(c.date_commande) >= :date_from
+  AND date(c.date_commande) <= :date_to
+GROUP BY date(c.date_commande)
+ORDER BY jour ASC;
 ```
 
 ---

@@ -232,6 +232,153 @@ class Commande extends BaseModel
     }
 
     /**
+     * Totaux d'une liste de commandes filtrée (mêmes règles que la liste web).
+     *
+     * @return array{orders_count: int, total_net: string, total_net_active: string}
+     */
+    public function visibleTotals(
+        int $userId,
+        string $role,
+        string $search = '',
+        ?string $status = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            $search,
+            $status,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT COUNT(*) AS orders_count,
+                   COALESCE(SUM(c.montant_net), 0) AS total_net,
+                   COALESCE(SUM(CASE WHEN c.statut = \'cancelled\' THEN 0 ELSE c.montant_net END), 0) AS total_net_active
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where
+        );
+        $statement->execute($params);
+        $row = $statement->fetch() ?: [];
+
+        return [
+            'orders_count' => (int) ($row['orders_count'] ?? 0),
+            'total_net' => $this->fromCents($this->aggregateToCents($row['total_net'] ?? 0)),
+            'total_net_active' => $this->fromCents($this->aggregateToCents($row['total_net_active'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Indicateurs du tableau de bord pour une période donnée.
+     *
+     * Le chiffre d'affaires comptabilise uniquement les commandes livrées.
+     * Le total net reprend, lui, toutes les commandes de la période (comme la liste).
+     *
+     * @return array{
+     *     orders_count: int,
+     *     total_net: string,
+     *     delivered_count: int,
+     *     delivered_net: string,
+     *     pending_count: int,
+     *     cancelled_count: int,
+     *     average_basket: string
+     * }
+     */
+    public function dashboardSummary(
+        int $userId,
+        string $role,
+        string $dateFrom,
+        string $dateTo
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            '',
+            null,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT COUNT(*) AS orders_count,
+                   COALESCE(SUM(c.montant_net), 0) AS total_net,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN 1 ELSE 0 END), 0) AS delivered_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN c.montant_net ELSE 0 END), 0) AS delivered_net,
+                   COALESCE(SUM(CASE WHEN c.statut IN (\'draft\', \'validated\') THEN 1 ELSE 0 END), 0) AS pending_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'cancelled\' THEN 1 ELSE 0 END), 0) AS cancelled_count
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where
+        );
+        $statement->execute($params);
+        $row = $statement->fetch() ?: [];
+
+        $deliveredCount = (int) ($row['delivered_count'] ?? 0);
+        $deliveredNetCents = $this->aggregateToCents($row['delivered_net'] ?? 0);
+        $averageCents = $deliveredCount > 0
+            ? (int) round($deliveredNetCents / $deliveredCount)
+            : 0;
+
+        return [
+            'orders_count' => (int) ($row['orders_count'] ?? 0),
+            'total_net' => $this->fromCents($this->aggregateToCents($row['total_net'] ?? 0)),
+            'delivered_count' => $deliveredCount,
+            'delivered_net' => $this->fromCents($deliveredNetCents),
+            'pending_count' => (int) ($row['pending_count'] ?? 0),
+            'cancelled_count' => (int) ($row['cancelled_count'] ?? 0),
+            'average_basket' => $this->fromCents($averageCents),
+        ];
+    }
+
+    /**
+     * Série journalière utilisée par le graphique du tableau de bord.
+     *
+     * @return array<string, array{orders: int, revenue: string, pending: int}> clé = Y-m-d
+     */
+    public function dashboardDailySeries(
+        int $userId,
+        string $role,
+        string $dateFrom,
+        string $dateTo
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            '',
+            null,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT date(c.date_commande) AS jour,
+                   COUNT(*) AS orders_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN c.montant_net ELSE 0 END), 0) AS revenue_net,
+                   COALESCE(SUM(CASE WHEN c.statut IN (\'draft\', \'validated\') THEN 1 ELSE 0 END), 0) AS pending_count
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where . '
+            GROUP BY date(c.date_commande)
+            ORDER BY jour ASC
+        ');
+        $statement->execute($params);
+
+        $series = [];
+        foreach ($statement->fetchAll() as $row) {
+            $series[(string) $row['jour']] = [
+                'orders' => (int) $row['orders_count'],
+                'revenue' => $this->fromCents($this->aggregateToCents($row['revenue_net'] ?? 0)),
+                'pending' => (int) $row['pending_count'],
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
      * @return array{0: string, 1: array<string, int>}
      */
     private function visibilityCondition(int $userId, string $role): array
@@ -548,6 +695,22 @@ class Commande extends BaseModel
             'net' => $this->fromCents($netCents),
             'id' => $orderId,
         ]);
+    }
+
+    /**
+     * Convertit un agrégat SQL (INTEGER ou REAL) en centimes sans rejeter
+     * les arrondis flottants renvoyés par SUM() sur SQLite.
+     */
+    private function aggregateToCents(mixed $amount): int
+    {
+        if (is_int($amount)) {
+            return max(0, $amount * 100);
+        }
+        if (!is_numeric((string) $amount)) {
+            return 0;
+        }
+
+        return max(0, (int) round((float) $amount * 100));
     }
 
     private function toCents(mixed $amount): int

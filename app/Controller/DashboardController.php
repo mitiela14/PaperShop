@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Models\Commande;
+use App\Support\Auth;
+use DateTimeImmutable;
+use DateInterval;
+
+class DashboardController
+{
+    private const DEFAULT_PERIOD = '7j';
+    private const MAX_RANGE_DAYS = 366;
+
+    /** @var array<int, string> */
+    private const MONTHS = [
+        1 => 'janvier',
+        2 => 'février',
+        3 => 'mars',
+        4 => 'avril',
+        5 => 'mai',
+        6 => 'juin',
+        7 => 'juillet',
+        8 => 'août',
+        9 => 'septembre',
+        10 => 'octobre',
+        11 => 'novembre',
+        12 => 'décembre',
+    ];
+
+    private Commande $commandes;
+
+    public function __construct()
+    {
+        $this->commandes = new Commande();
+    }
+
+    public function index(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
+        $query = \Flight::request()->query;
+        $errors = [];
+
+        $period = trim((string) ($query->periode ?? self::DEFAULT_PERIOD));
+        if (!in_array($period, ['aujourdhui', '7j', '30j', 'mois', 'personnalise'], true)) {
+            $errors[] = 'La période sélectionnée est invalide.';
+            $period = self::DEFAULT_PERIOD;
+        }
+
+        $today = new DateTimeImmutable('today');
+        [$from, $to] = $this->resolvePeriod($period, $query, $today, $errors);
+
+        $dateFrom = $from->format('Y-m-d');
+        $dateTo = $to->format('Y-m-d');
+
+        $userId = (int) Auth::id();
+        $role = (string) Auth::role();
+
+        $summary = $this->commandes->dashboardSummary($userId, $role, $dateFrom, $dateTo);
+        $todaySummary = $this->commandes->dashboardSummary(
+            $userId,
+            $role,
+            $today->format('Y-m-d'),
+            $today->format('Y-m-d')
+        );
+        $dailyRows = $this->commandes->dashboardDailySeries($userId, $role, $dateFrom, $dateTo);
+        $chart = $this->buildChart($from, $to, $dailyRows);
+
+        \Flight::json([
+            'periode' => [
+                'code' => $period,
+                'du' => $dateFrom,
+                'au' => $dateTo,
+                'libelle' => $this->formatPeriodLabel($from, $to),
+            ],
+            'aujourdhui' => [
+                'commandes' => $todaySummary['orders_count'],
+                'chiffre_affaires_livre' => $todaySummary['delivered_net'],
+            ],
+            'periode_stats' => $summary,
+            'graphique' => $chart,
+            'erreurs' => $errors,
+        ]);
+    }
+
+    /**
+     * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}
+     */
+    private function resolvePeriod(
+        string $period,
+        mixed $query,
+        DateTimeImmutable $today,
+        array &$errors
+    ): array {
+        switch ($period) {
+            case 'aujourdhui':
+                return [$today, $today];
+            case '30j':
+                return [$today->modify('-29 days'), $today];
+            case 'mois':
+                return [$today->modify('first day of this month'), $today];
+            case 'personnalise':
+                $from = $this->parseDate((string) ($query->du ?? ''), 'date de début', $errors);
+                $to = $this->parseDate((string) ($query->au ?? ''), 'date de fin', $errors);
+
+                if ($from === null || $to === null) {
+                    return [$today->modify('-6 days'), $today];
+                }
+                if ($from > $to) {
+                    $errors[] = 'La date de début doit précéder la date de fin.';
+                    return [$today->modify('-6 days'), $today];
+                }
+                if ((int) $from->diff($to)->days > self::MAX_RANGE_DAYS) {
+                    $errors[] = 'La période ne peut pas dépasser ' . self::MAX_RANGE_DAYS . ' jours.';
+                    return [$today->modify('-6 days'), $today];
+                }
+
+                return [$from, $to];
+            case '7j':
+            default:
+                return [$today->modify('-6 days'), $today];
+        }
+    }
+
+    private function parseDate(string $value, string $label, array &$errors): ?DateTimeImmutable
+    {
+        $value = trim($value);
+        if ($value === '') {
+            $errors[] = 'La ' . $label . ' est obligatoire.';
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        if (
+            $date === false
+            || $date->format('Y-m-d') !== $value
+            || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+        ) {
+            $errors[] = 'La ' . $label . ' est invalide.';
+            return null;
+        }
+
+        return $date;
+    }
+
+    /**
+     * Construit une série continue (jours sans commande inclus) et regroupe
+     * les données selon la taille de la période : jour, semaine ou mois.
+     *
+     * @param array<string, array{orders: int, revenue: string, pending: int}> $dailyRows
+     * @return array{
+     *     granularity: string,
+     *     granularityLabel: string,
+     *     buckets: array<int, array{label: string, tooltip: string, revenue: float, orders: int}>
+     * }
+     */
+    private function buildChart(DateTimeImmutable $from, DateTimeImmutable $to, array $dailyRows): array
+    {
+        $dayCount = (int) $from->diff($to)->days + 1;
+        if ($dayCount <= 31) {
+            $granularity = 'jour';
+        } elseif ($dayCount <= 120) {
+            $granularity = 'semaine';
+        } else {
+            $granularity = 'mois';
+        }
+
+        $buckets = [];
+        $cursor = $from->setTime(0, 0);
+        $last = $to->setTime(0, 0);
+
+        while ($cursor <= $last) {
+            $key = $this->bucketKey($cursor, $granularity);
+            if (!isset($buckets[$key])) {
+                $buckets[$key] = [
+                    'label' => $this->bucketLabel($cursor, $granularity),
+                    'tooltip' => $this->bucketTooltip($cursor, $granularity),
+                    'revenue' => 0.0,
+                    'orders' => 0,
+                ];
+            }
+
+            $dayKey = $cursor->format('Y-m-d');
+            if (isset($dailyRows[$dayKey])) {
+                $buckets[$key]['revenue'] += (float) $dailyRows[$dayKey]['revenue'];
+                $buckets[$key]['orders'] += $dailyRows[$dayKey]['orders'];
+            }
+
+            $cursor = $cursor->add(new DateInterval('P1D'));
+        }
+
+        ksort($buckets);
+
+        return [
+            'granularity' => $granularity,
+            'granularityLabel' => match ($granularity) {
+                'semaine' => 'par semaine',
+                'mois' => 'par mois',
+                default => 'par jour',
+            },
+            'buckets' => array_values($buckets),
+        ];
+    }
+
+    private function bucketKey(DateTimeImmutable $day, string $granularity): string
+    {
+        if ($granularity === 'semaine') {
+            $weekday = (int) $day->format('N');
+            return $day->modify('-' . ($weekday - 1) . ' days')->format('Y-m-d');
+        }
+        if ($granularity === 'mois') {
+            return $day->format('Y-m-01');
+        }
+
+        return $day->format('Y-m-d');
+    }
+
+    private function bucketLabel(DateTimeImmutable $day, string $granularity): string
+    {
+        if ($granularity === 'semaine') {
+            return 'S' . $day->format('W') . ' · ' . $day->format('d/m');
+        }
+        if ($granularity === 'mois') {
+            return mb_substr(self::MONTHS[(int) $day->format('n')], 0, 4) . '. ' . $day->format('Y');
+        }
+
+        return $day->format('d/m');
+    }
+
+    private function bucketTooltip(DateTimeImmutable $day, string $granularity): string
+    {
+        if ($granularity === 'semaine') {
+            return 'Semaine du ' . $day->format('d/m/Y');
+        }
+        if ($granularity === 'mois') {
+            return ucfirst(self::MONTHS[(int) $day->format('n')]) . ' ' . $day->format('Y');
+        }
+
+        return $day->format('d/m/Y');
+    }
+
+    private function formatPeriodLabel(DateTimeImmutable $from, DateTimeImmutable $to): string
+    {
+        if ($from->format('Y-m-d') === $to->format('Y-m-d')) {
+            return 'le ' . $from->format('d/m/Y');
+        }
+
+        return 'du ' . $from->format('d/m/Y') . ' au ' . $to->format('d/m/Y');
+    }
+}

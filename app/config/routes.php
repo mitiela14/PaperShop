@@ -6,17 +6,18 @@ use App\Controller\AuthController;
 use App\Controller\CategorieController;
 use App\Controller\CommandePageController;
 use App\Controller\CommandeController;
+use App\Controller\DashboardController;
 use App\Controller\HomeController;
 use App\Controller\ProduitController;
 use App\Controller\StockController;
 use App\Controller\UtilisateurAdminController;
-use App\Controller\AccueilController;
 
 /** @var \flight\net\Router $router */
 
-$router->get('/', [AccueilController::class, 'index']);
+$router->get('/', [HomeController::class, 'index']);
 $router->get('/admin', [HomeController::class, 'index']);
 $router->get('/test-pdo', [HomeController::class, 'testPdo']);
+$router->get('/api/tableau-de-bord', [DashboardController::class, 'index']);
 
 $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
