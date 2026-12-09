@@ -5,8 +5,24 @@ class MouvementStock extends BaseModel
 {
     protected string $table = 'mouvements_stock';
 
-    public function getAllWithProducts(int $limit = 100): array
+    public function getAllWithProducts(
+        int $limit = 100,
+        string $sort = 'date_mouvement',
+        string $direction = 'desc'
+    ): array
     {
+        $sortColumns = [
+            'numero_mouvement' => 'm.numero_mouvement',
+            'type_mouvement' => 'm.type_mouvement',
+            'produit' => 'p.nom',
+            'point_vente' => 'pv.nom',
+            'utilisateur' => 'u.nom',
+            'date_mouvement' => 'm.date_mouvement',
+            'statut' => 'm.statut',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['date_mouvement'];
+        $orderDirection = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+
         $statement = $this->pdo->prepare('
             SELECT m.*, pv.nom AS point_vente_nom, u.nom AS utilisateur_nom,
                    d.produit_id, d.quantite, p.reference AS produit_reference,
@@ -16,7 +32,7 @@ class MouvementStock extends BaseModel
             INNER JOIN utilisateurs u ON u.id = m.utilisateur_id
             INNER JOIN details_mouvements_stock d ON d.mouvement_id = m.id
             INNER JOIN produits p ON p.id = d.produit_id
-            ORDER BY m.date_mouvement DESC, m.id DESC, p.nom ASC
+            ORDER BY ' . $orderBy . ' ' . $orderDirection . ', m.id DESC, p.nom ASC
             LIMIT :limit
         ');
         $statement->bindValue(':limit', max(1, $limit), \PDO::PARAM_INT);

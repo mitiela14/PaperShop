@@ -34,8 +34,33 @@ class StockController
     {
         $this->requireStockManager();
 
+        $query = \Flight::request()->query;
+        $sort = trim((string) ($query->sort ?? 'date_mouvement'));
+        $direction = strtolower(trim((string) ($query->dir ?? 'desc')));
+        $filterError = null;
+        $allowedSorts = [
+            'numero_mouvement',
+            'type_mouvement',
+            'produit',
+            'point_vente',
+            'utilisateur',
+            'date_mouvement',
+            'statut',
+        ];
+        if (!in_array($sort, $allowedSorts, true)) {
+            $filterError = 'La colonne de tri sélectionnée est invalide.';
+            $sort = 'date_mouvement';
+        }
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens du tri sélectionné est invalide.';
+            $direction = 'desc';
+        }
+
         \Flight::render('stock/index.php', [
-            'mouvements' => $this->mouvements->getAllWithProducts(),
+            'mouvements' => $this->mouvements->getAllWithProducts(100, $sort, $direction),
+            'sort' => $sort,
+            'direction' => $direction,
+            'filterError' => $filterError,
             'success' => Auth::flash('success'),
             'error' => Auth::flash('error'),
         ]);

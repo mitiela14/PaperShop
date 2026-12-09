@@ -73,7 +73,7 @@ $statusLabels = [
         <form method="get" action="/commandes">
             <div>
                 <label for="q">Recherche</label>
-                <input id="q" name="q" type="search" placeholder="N° commande, client, produit"
+                <input id="q" name="q" type="search" data-search-debounce placeholder="N° commande, client, produit"
                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div>
@@ -160,5 +160,6 @@ $statusLabels = [
         <?php endif; ?>
     </nav>
 </main>
+<?php require __DIR__ . '/../partials/debounced-search.php'; ?>
 </body>
 </html>

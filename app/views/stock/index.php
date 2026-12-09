@@ -29,6 +29,17 @@ $breadcrumbs = [
     ['label' => 'Mouvements de stock'],
 ];
 require __DIR__ . '/../partials/breadcrumbs.php';
+$sortLink = static function (string $column) use ($sort, $direction): string {
+    $query = [
+        'sort' => $column,
+        'dir' => $sort === $column && $direction === 'asc' ? 'desc' : 'asc',
+    ];
+
+    return '/mouvements-stock?' . http_build_query($query);
+};
+$sortIndicator = static function (string $column) use ($sort, $direction): string {
+    return $sort !== $column ? '↕' : ($direction === 'asc' ? '↑' : '↓');
+};
 ?>
 <main>
     <div class="top">
@@ -45,18 +56,21 @@ require __DIR__ . '/../partials/breadcrumbs.php';
     <?php if (!empty($error)): ?>
         <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
+    <?php if (!empty($filterError)): ?>
+        <p class="error"><?= htmlspecialchars($filterError, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
 
     <div class="table-wrap">
         <table>
             <thead>
             <tr>
-                <th>N° mouvement</th>
-                <th>Type</th>
-                <th>Produits concernés</th>
-                <th>Point de vente</th>
-                <th>Utilisateur</th>
-                <th>Date</th>
-                <th>Statut</th>
+                <th aria-sort="<?= $sort === 'numero_mouvement' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('numero_mouvement'), ENT_QUOTES, 'UTF-8') ?>">N° mouvement <?= $sortIndicator('numero_mouvement') ?></a></th>
+                <th aria-sort="<?= $sort === 'type_mouvement' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('type_mouvement'), ENT_QUOTES, 'UTF-8') ?>">Type <?= $sortIndicator('type_mouvement') ?></a></th>
+                <th aria-sort="<?= $sort === 'produit' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('produit'), ENT_QUOTES, 'UTF-8') ?>">Produits concernés <?= $sortIndicator('produit') ?></a></th>
+                <th aria-sort="<?= $sort === 'point_vente' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('point_vente'), ENT_QUOTES, 'UTF-8') ?>">Point de vente <?= $sortIndicator('point_vente') ?></a></th>
+                <th aria-sort="<?= $sort === 'utilisateur' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('utilisateur'), ENT_QUOTES, 'UTF-8') ?>">Utilisateur <?= $sortIndicator('utilisateur') ?></a></th>
+                <th aria-sort="<?= $sort === 'date_mouvement' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('date_mouvement'), ENT_QUOTES, 'UTF-8') ?>">Date <?= $sortIndicator('date_mouvement') ?></a></th>
+                <th aria-sort="<?= $sort === 'statut' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= htmlspecialchars($sortLink('statut'), ENT_QUOTES, 'UTF-8') ?>">Statut <?= $sortIndicator('statut') ?></a></th>
                 <th></th>
             </tr>
             </thead>

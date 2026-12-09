@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | x |
 | 2 | Commandes et lignes de commande | Terminé | 2026-12-08 |
-| 3 | Tri, recherche et filtres | Terminé | x |
+| 3 | Tri, recherche et filtres | Terminé | 2026-12-09 |
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
 | 6 | Tableau de bord | À faire | … |
@@ -94,15 +94,17 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 2026-12-09 | ETU 1 |
+| Recherche textuelle avec délai de déclenchement | [x] | 2026-12-09 | ETU 1 |
+| Filtres (statut, date, catégorie) | [x] | 2026-12-09 | ETU 1 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 2026-12-09 | ETU 1 |
+| Message clair quand aucun résultat ne correspond | [x] | 2026-12-09 | ETU 1 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+- L'utilisateur choisit un filtre dans le formulaire GET ; sa valeur est envoyée dans l'URL, par exemple `categorie`, `statut` ou `du`/`au`.
+- Le contrôleur lit `Flight::request()->query`, valide la valeur puis la transmet au modèle.
+- Le modèle ajoute une condition `WHERE` paramétrée à la requête préparée ; les mêmes filtres servent au comptage utilisé pour la pagination.
 
 **Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
 

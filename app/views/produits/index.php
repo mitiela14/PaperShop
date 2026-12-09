@@ -72,7 +72,7 @@
         <form method="get" action="/produits">
             <div>
                 <label for="q">Recherche</label>
-                <input id="q" name="q" type="search" placeholder="Nom, référence, catégorie"
+                <input id="q" name="q" type="search" data-search-debounce placeholder="Nom, référence, catégorie"
                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div>
@@ -188,5 +188,6 @@
     <p><a href="/">Retour à l’accueil</a></p>
 </main>
 <?php require __DIR__ . '/../partials/loading.php'; ?>
+<?php require __DIR__ . '/../partials/debounced-search.php'; ?>
 </body>
 </html>
