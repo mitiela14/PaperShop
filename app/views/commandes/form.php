@@ -5,22 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $commande === null ? 'Nouvelle commande' : 'Modifier les lignes' ?> - PaperShop</title>
     <style>
-        body { margin: 0; font-family: Arial, sans-serif; background: #f4f6f8; color: #222; }
-        main { max-width: 900px; margin: 32px auto; padding: 0 20px; }
-        .card { padding: 22px; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px #ddd; }
-        .field { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #bbb; border-radius: 5px; font: inherit; }
-        .line { display: grid; grid-template-columns: 2fr 1fr auto; align-items: end; gap: 12px; margin: 12px 0; }
+        :root { color-scheme: light; --ink: #172b4d; --muted: #5b6b82; --line: #d9e2ef; --blue: #1769aa; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f2f6fb; color: var(--ink); }
+        main { max-width: 960px; margin: 40px auto; padding: 0 20px; }
+        .card { padding: clamp(20px, 4vw, 36px); border: 1px solid #e4eaf2; border-radius: 16px; background: #fff; box-shadow: 0 12px 36px rgba(27, 55, 90, .08); }
+        h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.03em; }
+        h2 { margin: 28px 0 7px; font-size: 1.2rem; }
+        .muted { color: var(--muted); line-height: 1.6; }
+        .field { margin-bottom: 17px; }
+        label { display: block; margin-bottom: 7px; color: #263d5a; font-size: .94rem; font-weight: 700; }
+        input, select { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd6e4; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+        input:focus, select:focus { border-color: var(--blue); outline: 3px solid rgba(23, 105, 170, .15); }
+        .line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(145px, .8fr) auto; align-items: end; gap: 14px; margin: 14px 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
         .line .field { margin: 0; }
-        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-        .btn { display: inline-block; padding: 10px 14px; border: 0; border-radius: 5px; background: #1769aa; color: #fff; text-decoration: none; cursor: pointer; }
-        .secondary { background: #607d8b; }
-        .danger { background: #c62828; }
-        .error-box { margin-bottom: 16px; padding: 11px 13px; border-radius: 5px; background: #ffebee; color: #b71c1c; }
-        .notice { margin: 14px 0; padding: 11px; border-radius: 5px; background: #fff3e0; color: #8a4b08; }
-        .muted { color: #666; }
-        @media (max-width: 650px) { .line { grid-template-columns: 1fr 1fr; } .line .product-field { grid-column: 1 / -1; } }
+        .line .remove-line { min-height: 43px; }
+        .section-hint { margin: 0 0 14px; font-size: .92rem; }
+        .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e8edf4; }
+        .btn { display: inline-flex; min-height: 42px; box-sizing: border-box; align-items: center; justify-content: center; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+        .btn:hover { background: #105788; transform: translateY(-1px); }
+        .btn:focus-visible { outline: 3px solid rgba(23, 105, 170, .3); outline-offset: 2px; }
+        .btn:disabled { background: #9aa8b8; cursor: not-allowed; transform: none; }
+        .secondary { background: #52657c; }
+        .secondary:hover { background: #3e5066; }
+        .danger { background: #b42332; }
+        .danger:hover { background: #8e1c28; }
+        .error-box, .notice { margin: 16px 0; padding: 13px 15px; border-radius: 9px; line-height: 1.5; }
+        .error-box { border: 1px solid #f4c7cc; background: #fff1f2; color: #9f1d2c; }
+        .notice { border: 1px solid #f4d8a8; background: #fff8e9; color: #75490a; }
+        @media (max-width: 680px) {
+            main { margin: 22px auto; padding: 0 14px; }
+            .line { grid-template-columns: minmax(0, 1fr) minmax(110px, .7fr); gap: 12px; padding: 13px; }
+            .line .product-field { grid-column: 1 / -1; }
+            .line .remove-line { grid-column: 1 / -1; justify-self: start; }
+        }
+        @media (max-width: 420px) {
+            .line { grid-template-columns: 1fr; }
+            .line .product-field, .line .remove-line { grid-column: auto; }
+            .line .remove-line { width: 100%; }
+            .actions .btn { width: 100%; }
+        }
     </style>
 </head>
 <body>
@@ -92,6 +115,7 @@ if ($lines === []) {
             <?php endif; ?>
 
             <h2>Produits commandés</h2>
+            <p class="muted section-hint">Ajoutez une ligne pour chaque produit et indiquez la quantité souhaitée.</p>
             <div id="order-lines">
                 <?php foreach ($lines as $index => $line): ?>
                     <?php $selectedProduct = (string) ($line['produit_id'] ?? ''); ?>
@@ -159,14 +183,17 @@ if ($lines === []) {
         const line = fragment.querySelector('.line');
         const select = line.querySelector('select');
         const quantity = line.querySelector('input');
+        const productLabel = select.closest('.field').querySelector('label');
+        const quantityLabel = quantity.closest('.field').querySelector('label');
         select.name = `lignes[${nextIndex}][produit_id]`;
         select.id = `line-product-${nextIndex}`;
-        select.labels[0].htmlFor = select.id;
+        productLabel.htmlFor = select.id;
         quantity.name = `lignes[${nextIndex}][quantite]`;
         quantity.id = `line-quantity-${nextIndex}`;
-        quantity.labels[0].htmlFor = quantity.id;
+        quantityLabel.htmlFor = quantity.id;
         nextIndex += 1;
         container.appendChild(fragment);
+        select.focus();
     });
 
     container.addEventListener('click', (event) => {

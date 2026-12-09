@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | x |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | Terminé | 2026-12-08 |
 | 3 | Tri, recherche et filtres | Terminé | x |
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
@@ -70,17 +70,19 @@
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-07 | Les deux |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Création d'une commande avec plusieurs lignes | [x] | 2026-12-08 | Les deux |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 2026-12-08 | Les deux |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 2026-12-08 | Les deux |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 2026-12-08 | Les deux |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 2026-12-08 | Les deux |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 2026-12-08 | Les deux |
+| Annulation d'une commande par le gestionnaire | [x] | 2026-12-08 | Les deux |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+- Le sous-total d'une ligne est `quantité × prix unitaire` ; le total de la commande est la somme des sous-totaux, recalculée après chaque modification des lignes.
+- Le prix unitaire du produit est copié dans la ligne au moment où elle est ajoutée à la commande.
+- Cette copie préserve le prix historique si le prix du produit change ensuite ; le total net est le total moins la réduction, avec un minimum de zéro.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
@@ -236,7 +238,13 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2 | Copilot | Vérification de la création d'une commande avec plusieurs lignes | Test SQLite en mémoire : création d'une commande avec deux lignes | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification du prix unitaire enregistré dans chaque ligne | Test SQLite en mémoire : le prix de la ligne reste inchangé après modification du prix produit | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification du recalcul du total après modification des lignes | Test SQLite en mémoire : remplacement d'une ligne, `montant_total` et `montant_net` vérifiés à 3600 | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification des statuts et transitions d'une commande | Test SQLite en mémoire : `draft` vers `validated` puis `delivered`, `draft` vers `cancelled`, transition invalide refusée | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification de la liste et du détail d'une commande | Test SQLite en mémoire : client et deux lignes présents dans les données de liste et de détail ; vues contrôlées | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification des droits de modification d'une commande | Test SQLite en mémoire : propriétaire autorisé ; autre utilisateur refusé, lignes inchangées | Aucune : la fonction était déjà implémentée |
+| 2 | Copilot | Vérification de l'annulation d'une commande par un gestionnaire | Test SQLite en mémoire : utilisateur refusé, gestionnaire autorisé à annuler une commande validée ; bouton de confirmation présent | Aucune : la fonction était déjà implémentée |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

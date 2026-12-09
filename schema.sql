@@ -430,7 +430,7 @@ CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(util
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
 
 -- Authentification / utilisateurs
-ALTER TABLE utilisateurs ADD COLUMN prenom TEXT;
+
 ALTER TABLE utilisateurs ADD COLUMN deleted_at DATETIME;
 --
 -- Soft delete métier (étape 5)
