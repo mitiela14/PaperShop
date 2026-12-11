@@ -299,7 +299,11 @@ class Utilisateur extends BaseModel
         unset($changes['email']);
         $token = $newEmail === null ? null : bin2hex(random_bytes(32));
 
-        $this->pdo->beginTransaction();
+        $ownsTransaction = !$this->pdo->inTransaction();
+        if ($ownsTransaction) {
+            $this->pdo->beginTransaction();
+        }
+
         try {
             $this->pdo->exec('DELETE FROM changements_email WHERE expire_le < datetime("now")');
 
@@ -324,11 +328,13 @@ class Utilisateur extends BaseModel
             }
 
             $this->update($userId, $changes);
-            $this->pdo->commit();
+            if ($ownsTransaction) {
+                $this->pdo->commit();
+            }
 
             return $token;
         } catch (Throwable $exception) {
-            if ($this->pdo->inTransaction()) {
+            if ($ownsTransaction && $this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
             throw $exception;
