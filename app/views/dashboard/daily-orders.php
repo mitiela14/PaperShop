@@ -35,6 +35,12 @@ require __DIR__ . '/../partials/breadcrumbs.php';
             <p class="muted">Montant net des commandes livrées créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
             <p class="metric"><?= number_format((float) $deliveredRevenue, 2, ',', ' ') ?> Ar</p>
         </section>
+        <section class="dashboard-card" aria-labelledby="pending-orders-heading">
+            <h2 id="pending-orders-heading">Commandes en attente</h2>
+            <p class="muted">Commandes en brouillon ou validées, créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
+            <p class="metric" aria-label="<?= (int) $pendingOrdersCount ?> commandes en attente"><?= (int) $pendingOrdersCount ?></p>
+            <p class="muted"><?= (int) $pendingOrdersCount === 1 ? 'commande en attente' : 'commandes en attente' ?></p>
+        </section>
     </div>
 </main>
 </body>

@@ -101,6 +101,7 @@ class DashboardController
         \Flight::render('dashboard/daily-orders.php', [
             'ordersCount' => $summary['orders_count'],
             'deliveredRevenue' => $summary['delivered_net'],
+            'pendingOrdersCount' => $summary['pending_count'],
             'todayLabel' => $today->format('d/m/Y'),
         ]);
     }
