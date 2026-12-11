@@ -72,8 +72,8 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (`email_verifie_le`) | [x] | 2026-12-11 | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
+| Champ de suivi de la vérification (`email_verifie_le`) | [x] | 2026-12-11 | ETU 2 |
+| Lien de vérification envoyé à l'inscription (simulation via les logs) | [x] | 2026-12-11 | ETU 2 |
 | Renvoi possible du lien | [ ] | … | … |
 | Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
 | Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
