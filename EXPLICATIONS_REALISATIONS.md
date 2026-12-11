@@ -148,7 +148,8 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
   - conservée pour les catégories seulement quand c’est pertinent ;
   - bloquée si la catégorie est liée à des produits (contrôle des données liées).
 - **Journalisation** :
-  - table `historique_actions` utilisée via `App\Models\HistoriqueAction` ;
+  - table `historique_actions` (table AuditLog du suivi), créée dans le schéma et au démarrage pour les bases existantes ;
+  - `App\Models\HistoriqueAction` enregistre l’utilisateur, l’action, la table et l’enregistrement concernés, les détails JSON et la date ;
   - actions enregistrées : désactiver/réactiver/supprimer (selon les cas).
 - **Sécurité** :
   - contrôles de rôle côté serveur ;

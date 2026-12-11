@@ -11,14 +11,17 @@ class HistoriqueAction extends BaseModel
     /**
      * @param array<string,mixed> $details
      */
-    public function log(?int $userId, string $action, string $entite, ?int $entiteId = null, array $details = []): void
+    public function log(?int $userId, string $action, string $tableConcernee, ?int $enregistrementId = null, array $details = []): void
     {
         $this->create([
             'utilisateur_id' => $userId,
             'action' => $action,
-            'entite' => $entite,
-            'entite_id' => $entiteId,
-            'details' => $details === [] ? null : json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'table_concernee' => $tableConcernee,
+            'enregistrement_id' => $enregistrementId,
+            'details' => $details === [] ? null : json_encode(
+                $details,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            ),
         ]);
     }
 }
