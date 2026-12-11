@@ -157,7 +157,7 @@
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Commandes du jour | [x] | 2026-12-11 | deux |
-| Chiffre d'affaires | [ ] | … | … |
+| Chiffre d'affaires | [x] | 2026-12-11 | deux |
 | Commandes en attente | [ ] | … | … |
 | Choix de la période | [ ] | … | … |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
