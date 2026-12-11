@@ -105,7 +105,9 @@ require __DIR__ . '/../partials/breadcrumbs.php';
                 <?php foreach ($chart['buckets'] as $bucket): ?>
                     <?php
                     $revenue = (float) $bucket['revenue'];
-                    $barHeight = $chartMaxRevenue > 0 ? max(1, ($revenue / $chartMaxRevenue) * 100) : 0;
+                    $barHeight = $revenue > 0 && $chartMaxRevenue > 0
+                        ? max(1, ($revenue / $chartMaxRevenue) * 100)
+                        : 0;
                     $formattedRevenue = number_format($revenue, 2, ',', ' ');
                     ?>
                     <div class="chart-column">

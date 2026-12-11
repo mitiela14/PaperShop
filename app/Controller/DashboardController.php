@@ -30,6 +30,22 @@ class DashboardController
         12 => 'décembre',
     ];
 
+    /** @var array<int, string> */
+    private const MONTH_ABBREVIATIONS = [
+        1 => 'janv.',
+        2 => 'févr.',
+        3 => 'mars',
+        4 => 'avr.',
+        5 => 'mai',
+        6 => 'juin',
+        7 => 'juil.',
+        8 => 'août',
+        9 => 'sept.',
+        10 => 'oct.',
+        11 => 'nov.',
+        12 => 'déc.',
+    ];
+
     private Commande $commandes;
 
     public function __construct()
@@ -293,7 +309,7 @@ class DashboardController
             return 'S' . $day->format('W') . ' · ' . $day->format('d/m');
         }
         if ($granularity === 'mois') {
-            return mb_substr(self::MONTHS[(int) $day->format('n')], 0, 4) . '. ' . $day->format('Y');
+            return self::MONTH_ABBREVIATIONS[(int) $day->format('n')] . ' ' . $day->format('Y');
         }
 
         return $day->format('d/m');
