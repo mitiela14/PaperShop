@@ -133,9 +133,9 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Refusé : la page affiche « Le lien est invalide ou expiré » et la soumission renvoie « Ce lien de réinitialisation est invalide ou expiré. » (HTTP 200) |
+| Jeton de réinitialisation déjà utilisé | Refusé | Premier usage accepté (HTTP 303), rejeu refusé avec le message « invalide ou expiré » (HTTP 200) |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Message générique identique pour adresse connue et inconnue ; aucun jeton n'est créé pour l'adresse inconnue |
 | Plusieurs demandes rapprochées | Limite appliquée | … |
 | Accès au journal avec un compte non administrateur | Refus (403) | … |
 | Changement de statut non autorisé par un utilisateur | Refus | … |
