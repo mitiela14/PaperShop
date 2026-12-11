@@ -17,6 +17,12 @@ class Commande extends BaseModel
 
     private const MAX_AMOUNT_CENTS = 999999999999;
 
+    private const TRANSITION_SOURCES = [
+        'validated' => ['draft'],
+        'delivered' => ['validated'],
+        'cancelled' => ['draft', 'validated'],
+    ];
+
     /**
      * @param array<int, array<string, mixed>> $lines
      */
@@ -98,7 +104,7 @@ class Commande extends BaseModel
     public function changeStatus(int $orderId, string $newStatus, int $actorId, string $role): void
     {
         $newStatus = strtolower(trim($newStatus));
-        if (!in_array($newStatus, ['validated', 'delivered', 'cancelled'], true)) {
+        if (!array_key_exists($newStatus, self::TRANSITION_SOURCES)) {
             throw new InvalidArgumentException('Le statut demandé est invalide.');
         }
 
@@ -112,20 +118,17 @@ class Commande extends BaseModel
             $isManager = in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true);
             if ($newStatus === 'validated') {
                 $this->assertCanEdit($order, $actorId, $role);
-                $allowedCurrent = ['draft'];
             } elseif ($newStatus === 'delivered') {
                 if (!$isManager) {
                     throw new DomainException('Seul un gestionnaire peut livrer une commande.');
                 }
-                $allowedCurrent = ['validated'];
             } else {
                 if (!$isManager) {
                     throw new DomainException('Seul un gestionnaire peut annuler une commande.');
                 }
-                $allowedCurrent = ['draft', 'validated'];
             }
 
-            if (!in_array($order['statut'], $allowedCurrent, true)) {
+            if (!in_array($order['statut'], self::TRANSITION_SOURCES[$newStatus], true)) {
                 throw new UnexpectedValueException('Cette transition de statut n’est pas autorisée.');
             }
 
@@ -142,6 +145,13 @@ class Commande extends BaseModel
             if ($statement->rowCount() !== 1) {
                 throw new UnexpectedValueException('La commande a changé pendant la mise à jour.');
             }
+
+            (new HistoriqueStatutCommande($this->pdo))->log(
+                $orderId,
+                (string) $order['statut'],
+                $newStatus,
+                $actorId
+            );
 
             $this->pdo->commit();
         } catch (Throwable $exception) {

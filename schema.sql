@@ -180,6 +180,25 @@ CREATE TABLE IF NOT EXISTS details_commandes (
 );
 
 -- =====================================================
+-- 9 bis. HISTORIQUE DES STATUTS DES COMMANDES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS historique_statuts_commandes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    ancien_statut TEXT NOT NULL,
+    nouveau_statut TEXT NOT NULL,
+    utilisateur_id INTEGER,
+    date_changement DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (commande_id) REFERENCES commandes(id),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
+
+    CHECK (ancien_statut IN ('draft', 'validated', 'delivered', 'cancelled')),
+    CHECK (nouveau_statut IN ('draft', 'validated', 'delivered', 'cancelled'))
+);
+
+-- =====================================================
 -- 10. MOUVEMENTS DE STOCK
 -- =====================================================
 
@@ -369,6 +388,9 @@ ON commandes(date_commande);
 
 CREATE INDEX IF NOT EXISTS idx_commandes_statut
 ON commandes(statut);
+
+CREATE INDEX IF NOT EXISTS idx_historique_statuts_commande
+ON historique_statuts_commandes(commande_id, date_changement);
 
 CREATE INDEX IF NOT EXISTS idx_details_commandes_commande
 ON details_commandes(commande_id);

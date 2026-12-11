@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Commande;
+use App\Models\HistoriqueStatutCommande;
 use App\Models\PointVente;
 use App\Models\Produit;
 use App\Models\Utilisateur;
@@ -23,6 +24,7 @@ class CommandePageController
     private Utilisateur $utilisateurs;
     private PointVente $pointsVente;
     private Produit $produits;
+    private HistoriqueStatutCommande $historiqueStatuts;
 
     public function __construct()
     {
@@ -30,6 +32,7 @@ class CommandePageController
         $this->utilisateurs = new Utilisateur();
         $this->pointsVente = new PointVente();
         $this->produits = new Produit();
+        $this->historiqueStatuts = new HistoriqueStatutCommande();
     }
 
     public function index(): void
@@ -172,6 +175,7 @@ class CommandePageController
         $isOwner = (int) ($order['utilisateur_id'] ?? 0) === (int) Auth::id();
         \Flight::render('commandes/detail.php', [
             'commande' => $order,
+            'historiqueStatuts' => $this->historiqueStatuts->findByCommande($orderId),
             'canEdit' => $order['statut'] === 'draft' && ($isManager || ($role === 'UTILISATEUR' && $isOwner)),
             'canValidate' => $order['statut'] === 'draft' && ($isManager || ($role === 'UTILISATEUR' && $isOwner)),
             'canDeliver' => $isManager && $order['statut'] === 'validated',

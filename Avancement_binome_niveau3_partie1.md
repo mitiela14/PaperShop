@@ -38,7 +38,7 @@
 | 1 | Mot de passe oublié | Terminé | 2026-12-11 |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
 | 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
+| 4 | Historique des changements de statut des commandes | Terminé | 2026-12-11 |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
@@ -109,16 +109,23 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 2026-12-11 | ETU 1 |
+| Enregistrement automatique à chaque changement de statut | [x] | 2026-12-11 | ETU 1 |
+| Affichage chronologique dans le détail d'une commande | [x] | 2026-12-11 | ETU 1 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 2026-12-11 | ETU 1 |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| `draft` (brouillon) | `validated` | Administrateur, gestionnaire ou utilisateur propriétaire de la commande |
+| `draft` (brouillon) | `cancelled` | Administrateur ou gestionnaire |
+| `validated` (validée) | `delivered` | Administrateur ou gestionnaire |
+| `validated` (validée) | `cancelled` | Administrateur ou gestionnaire |
+| `delivered` (livrée) | aucun | — |
+| `cancelled` (annulée) | aucun | — |
+
+**Constat :** le contrôle des transitions existait déjà côté serveur dans `Commande::changeStatus()` (rôles et statut de départ vérifiés, mise à jour conditionnelle). Cette étape ajoute la table `historique_statuts_commandes`, l'enregistrement automatique dans la même transaction et l'affichage chronologique dans le détail de la commande.
 
 ---
 
@@ -169,6 +176,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 2026-12-11 | ≈ 2 h | Vérification des prérequis du niveau 2 ; contrôle de l'étape « mot de passe oublié » déjà en place ; ajout de la limitation des demandes (3 par e-mail et 10 par IP sur 15 minutes) ; tests du parcours complet et du rejeu de jeton | Attente de validation avant de passer à l'étape 2 (vérification de l'adresse e-mail) | Aucun |
+| 2026-12-11 | ≈ 30 min | Étape 4 : constat des transitions déjà contrôlées côté serveur ; ajout de la table `historique_statuts_commandes`, de l'enregistrement automatique et de l'affichage chronologique dans le détail d'une commande ; tests des transitions autorisées et refusées | Attente de validation avant l'étape 5 (tests de sécurité) | Aucun |
 
 ---
 

@@ -61,6 +61,7 @@ Les comptes créés via `/register` reçoivent le rôle `UTILISATEUR`.
 - Navigation : menu principal partagé, fil d’Ariane, menu adapté au rôle.
 - Catégories : liste/recherche/tri, création/modification, désactivation/suppression contrôlée.
 - Produits : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+- Commandes : création, lignes de commande, validation/livraison/annulation et historique chronologique des changements de statut.
 - Utilisateurs (admin) : liste/recherche/filtres/tri, création/modification, activation/désactivation.
 
 ## Notes
