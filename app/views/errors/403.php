@@ -12,7 +12,7 @@
     p { line-height:1.7; color:#5f5568; }
     .actions { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
     a { display:inline-block; padding:10px 14px; border-radius:8px; text-decoration:none; font-weight:600; }
-    .primary { background:#018444; color:#fff; }
+    .primary { background:#7C57A7; color:#fff; }
     .secondary { background:#efe7f3; color:#5a3f7a; }
   </style>
 </head>

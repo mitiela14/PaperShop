@@ -10,7 +10,7 @@
     .card { background:#fff; border:1px solid #eadff0; border-radius:12px; padding:28px; box-shadow:0 8px 24px rgba(124,87,167,.08); }
     h1 { margin:0 0 10px; color:#7C57A7; }
     p { line-height:1.7; color:#5f5568; }
-    a { display:inline-block; margin-top:18px; padding:10px 14px; border-radius:8px; text-decoration:none; font-weight:600; background:#018444; color:#fff; }
+    a { display:inline-block; margin-top:18px; padding:10px 14px; border-radius:8px; text-decoration:none; font-weight:600; background:#7C57A7; color:#fff; }
   </style>
 </head>
 <body>

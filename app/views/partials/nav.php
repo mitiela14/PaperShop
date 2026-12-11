@@ -41,8 +41,8 @@ $isActive = static function (string $href, string $currentPath): bool {
   .ps-nav__link.is-active { background:#efe7f6; color:#6a4295; }
   .ps-nav__right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto; }
   .ps-nav__user { color:#6f6578; font-size:13px; }
-  .ps-nav__logout { background:#607d8b; color:#fff; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; font-size:13px; font-weight:600; }
-  .ps-nav__login { background:#018444; color:#fff; text-decoration:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; }
+  .ps-nav__logout { background:#D8CBE8; color:#433454; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; font-size:13px; font-weight:600; }
+  .ps-nav__login { background:#7C57A7; color:#fff; text-decoration:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; }
   @media (max-width: 700px) { .ps-nav__inner { align-items:flex-start; } .ps-nav__right { margin-left:0; } }
 </style>
 <?php require __DIR__ . '/theme.php'; ?>

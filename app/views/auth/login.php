@@ -12,8 +12,8 @@
       --lavender: #D8CBE8;
       --purple: #7C57A7;
       --purple-dark: #64448a;
-      --green: #7C57A7;
-      --green-dark: #64448A;
+      --primary: #7C57A7;
+      --primary-dark: #64448A;
       --blush: #F7E0E3;
       --mist: #E5D8E8;
       --ink: #2f2438;
@@ -381,7 +381,7 @@
       width: 17px;
       height: 17px;
       margin: 0;
-      accent-color: var(--green);
+      accent-color: var(--primary);
     }
 
     .forgot {
@@ -400,20 +400,20 @@
       padding: 15px 18px;
       border: 0;
       border-radius: 14px;
-      background: linear-gradient(180deg, #8B68B3 0%, var(--green) 100%);
+      background: linear-gradient(180deg, #8B68B3 0%, var(--primary) 100%);
       color: #fff;
       font: inherit;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 24px rgba(1, 132, 68, 0.22);
+      box-shadow: 0 10px 24px rgba(124, 87, 167, 0.22);
       transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
     }
 
     .btn-primary:hover {
       filter: brightness(0.98);
       transform: translateY(-1px);
-      box-shadow: 0 14px 28px rgba(1, 132, 68, 0.26);
+      box-shadow: 0 14px 28px rgba(124, 87, 167, 0.26);
     }
 
     .btn-primary:active { transform: translateY(0); }

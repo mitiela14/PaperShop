@@ -24,10 +24,31 @@
         box-shadow: 0 8px 24px rgba(124, 87, 167, .08);
     }
 
+    .btn, .button, button[type="submit"], button[type="button"],
+    .ps-nav__login, .ps-nav__logout, a.primary, a.secondary {
+        display: inline-flex;
+        min-height: 40px;
+        box-sizing: border-box;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 14px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+
     .btn:not(.secondary):not(.btn-secondary):not(.danger):not(.btn-danger):not(.success),
     .button:not(.secondary):not(.danger),
     button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger),
-    a.primary {
+    button[type="button"]:not(.secondary):not(.danger):not(.success):not(.btn-danger),
+    a.primary, .ps-nav__login,
+    .btn.success, .button.success, button.success {
         border-color: transparent;
         background: var(--ps-primary);
         color: #fff;
@@ -36,20 +57,34 @@
     .btn:not(.secondary):not(.btn-secondary):not(.danger):not(.btn-danger):not(.success):hover,
     .button:not(.secondary):not(.danger):hover,
     button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):hover,
-    a.primary:hover {
+    button[type="button"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):hover,
+    a.primary:hover, .ps-nav__login:hover,
+    .btn.success:hover, .button.success:hover, button.success:hover {
         background: var(--ps-primary-dark);
     }
 
-    .secondary, .btn-secondary, .button.secondary, .btn.secondary, .ps-nav__logout, a.secondary {
+    .secondary, .btn-secondary, .button.secondary, .btn.secondary,
+    button.secondary, .ps-nav__logout, a.secondary {
         border-color: transparent;
         background: var(--ps-accent);
         color: #433454;
     }
 
     .secondary:hover, .btn-secondary:hover, .button.secondary:hover, .btn.secondary:hover,
-    .ps-nav__logout:hover, a.secondary:hover {
+    button.secondary:hover, .ps-nav__logout:hover, a.secondary:hover {
         background: #C8B5DC;
         color: #352345;
+    }
+
+    .btn.danger, .btn-danger, .button.danger, button.danger, a.danger {
+        border-color: transparent;
+        background: #B42332;
+        color: #fff;
+    }
+
+    .btn.danger:hover, .btn-danger:hover, .button.danger:hover, button.danger:hover, a.danger:hover {
+        background: #8E1C28;
+        color: #fff;
     }
 
     .ps-nav {
@@ -84,19 +119,38 @@
 
     input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
     select, textarea {
-        border-color: #CBBBD6;
+        width: 100%;
+        min-height: 40px;
+        box-sizing: border-box;
+        padding: 9px 11px;
+        border: 1px solid #CBBBD6;
         border-radius: 7px;
+        background: #fff;
         color: var(--ps-ink);
+        font: inherit;
     }
+
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--ps-primary); }
 
     input:focus, select:focus, textarea:focus {
         border-color: var(--ps-primary);
         outline: 3px solid rgba(124, 87, 167, .16);
     }
 
-    table { border-color: var(--ps-line); }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+    }
+
+    th, td {
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--ps-line);
+        text-align: left;
+        vertical-align: top;
+    }
+
     th { background: #EFE7F6; color: #433454; }
-    th, td { border-bottom-color: var(--ps-line); }
 
     .message, .success:not(button):not(.btn), p.success {
         border: 1px solid #B7DEC6;
@@ -120,7 +174,9 @@
         color: var(--ps-primary);
     }
 
-    button:disabled, input[type="submit"]:disabled, .btn:disabled, .button:disabled {
+    button[type="submit"]:disabled:not(.secondary):not(.danger):not(.success):not(.btn-danger),
+    .btn:disabled:not(.secondary):not(.btn-secondary):not(.danger):not(.btn-danger):not(.success),
+    .button:disabled:not(.secondary):not(.danger) {
         background: #B7AFC0;
         color: #fff;
         cursor: not-allowed;
