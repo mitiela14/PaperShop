@@ -235,8 +235,8 @@ ORDER BY jour ASC;
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [x] Contraste du texte vérifié avec un outil (valeur minimale mesurée : 5,02:1 ; WCAG AA ≥ 4,5:1)
-- [ ] Affichage correct sur téléphone
-- [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
+- [x] Affichage correct sur téléphone (testé à 320 et 375 px)
+- [x] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Charte visuelle :**
 
@@ -248,24 +248,24 @@ ORDER BY jour ASC;
 **Règles des composants :** boutons principaux violets, secondaires lavande, actions destructives rouges ; champs avec dimensions, bordures et focus cohérents ; tableaux avec en-têtes lavande, cellules alignées et séparateurs uniformes.
 
 **Remarques de la personne qui a testé et corrections apportées :**
-
+il a dit 
 …
 
 ---
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Maquettes et charte ajoutées au dépôt
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
+- [x] S'inscrire, puis se connecter
+- [x] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [x] Créer une commande de deux lignes pour ce client
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
 - [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées

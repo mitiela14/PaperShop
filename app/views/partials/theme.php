@@ -143,6 +143,12 @@
         background: #fff;
     }
 
+    .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
     th, td {
         padding: 11px 12px;
         border-bottom: 1px solid var(--ps-line);
@@ -184,5 +190,6 @@
 
     @media (max-width: 700px) {
         .ps-nav__inner { padding-left: 14px; padding-right: 14px; }
+        .top, .header { flex-wrap: wrap; align-items: flex-start; }
     }
 </style>

@@ -28,6 +28,7 @@
         .muted { color: #666; }
         form { margin: 0; }
         .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 30px; }
+        .table-wrap table { min-width: 850px; }
     </style>
 </head>
 <body>
@@ -94,6 +95,7 @@
         </form>
     </div>
 
+    <div class="table-wrap" role="region" aria-label="Tableau des utilisateurs" tabindex="0">
     <table>
         <thead>
         <tr>
@@ -145,6 +147,7 @@
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
     <?php
     $pageQuery = $sortQuery;
     $pageQuery['sort'] = $sort;

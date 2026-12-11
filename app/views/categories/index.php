@@ -28,6 +28,7 @@
         .inactive { color: #777; }
         .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 30px; }
         .muted { color: #666; }
+        .table-wrap table { min-width: 650px; }
     </style>
 </head>
 <body>
@@ -80,6 +81,7 @@
         </form>
     </div>
 
+    <div class="table-wrap" role="region" aria-label="Tableau des catégories" tabindex="0">
     <table>
         <thead>
         <tr>
@@ -137,6 +139,7 @@
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
     <?php
     $pageQuery = $sortQuery;
     $pageQuery['sort'] = $sort;
