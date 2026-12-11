@@ -19,6 +19,7 @@
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/../partials/theme.php'; ?>
 <main>
     <div class="card">
         <h1>Inscription</h1>

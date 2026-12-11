@@ -45,9 +45,13 @@ $isActive = static function (string $href, string $currentPath): bool {
   .ps-nav__login { background:#018444; color:#fff; text-decoration:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; }
   @media (max-width: 700px) { .ps-nav__inner { align-items:flex-start; } .ps-nav__right { margin-left:0; } }
 </style>
+<?php require __DIR__ . '/theme.php'; ?>
 <nav class="ps-nav" aria-label="Navigation principale">
   <div class="ps-nav__inner">
-    <a class="ps-nav__brand" href="/">PaperShop</a>
+    <a class="ps-nav__brand" href="/">
+      <span class="ps-nav__logo" aria-hidden="true">P</span>
+      <span>PaperShop</span>
+    </a>
     <div class="ps-nav__links">
       <?php foreach ($items as $item): ?>
         <?php if ($navUser !== null && in_array($role, $item['roles'], true)): ?>

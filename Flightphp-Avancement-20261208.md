@@ -232,11 +232,18 @@ ORDER BY jour ASC;
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
 - [ ] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
+
+**Charte visuelle :**
+
+- **Logo :** nom « PaperShop » accompagné du monogramme « P ».
+- **Couleur principale :** violet `#7C57A7`, utilisé pour l'identité de marque.
+- **Couleur d'accent :** lavande `#D8CBE8`, avec une touche rose poudré `#F7E0E3`.
+- **Ton des messages :** clair, bref et explicite ; indiquer l'action réussie ou le problème et la prochaine étape utile.
 
 **Remarques de la personne qui a testé et corrections apportées :**
 

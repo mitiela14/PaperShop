@@ -12,8 +12,8 @@
       --lavender: #D8CBE8;
       --purple: #7C57A7;
       --purple-dark: #64448a;
-      --green: #018444;
-      --green-dark: #016b37;
+      --green: #7C57A7;
+      --green-dark: #64448A;
       --blush: #F7E0E3;
       --mist: #E5D8E8;
       --ink: #2f2438;
@@ -400,7 +400,7 @@
       padding: 15px 18px;
       border: 0;
       border-radius: 14px;
-      background: linear-gradient(180deg, #02914c 0%, var(--green) 100%);
+      background: linear-gradient(180deg, #8B68B3 0%, var(--green) 100%);
       color: #fff;
       font: inherit;
       font-size: 15px;
