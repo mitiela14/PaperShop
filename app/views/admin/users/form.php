@@ -59,6 +59,12 @@
                 <input id="email" name="email" type="email" maxlength="150" required
                        value="<?= htmlspecialchars($data['email'] ?? $user['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 <?php if (!empty($errors['email'])): ?><div class="field-error"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                <?php if ($user !== null): ?>
+                    <div class="hint">Une nouvelle adresse ne remplace l’adresse actuelle qu’après confirmation. Le lien de démonstration est consigné dans les logs serveur.</div>
+                    <?php if (!empty($pendingEmailChange)): ?>
+                        <div class="hint">Adresse en attente de confirmation : <?= htmlspecialchars($pendingEmailChange['nouvel_email'], ENT_QUOTES, 'UTF-8') ?>. Pour en recevoir un nouveau, ressaisissez cette adresse et enregistrez.</div>
+                    <?php endif; ?>
+                <?php endif; ?>
             </div>
 
             <div class="field">

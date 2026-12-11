@@ -9,6 +9,8 @@ use App\Models\Role;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
+use App\Support\RequestUrl;
+use InvalidArgumentException;
 use PDOException;
 
 class UtilisateurAdminController
@@ -127,6 +129,7 @@ class UtilisateurAdminController
         unset($user['mot_de_passe']);
         \Flight::render('admin/users/detail.php', [
             'user' => $user,
+            'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser((int) $user['id']),
         ]);
     }
 
@@ -219,7 +222,6 @@ class UtilisateurAdminController
 
         $changes = [
             'nom' => $data['nom'],
-            'email' => $data['email'],
             'telephone' => $data['telephone'] !== '' ? $data['telephone'] : null,
             'adresse' => $data['adresse'] !== '' ? $data['adresse'] : null,
             'role_id' => (int) $data['role_id'],
@@ -235,9 +237,26 @@ class UtilisateurAdminController
         }
 
         try {
-            $this->utilisateurs->update($userId, $changes);
-            Auth::flash('success', 'Le compte utilisateur a été mis à jour.');
+            $emailChanged = $data['email'] !== (string) $user['email'];
+            $token = $this->utilisateurs->updateWithEmailChange(
+                $userId,
+                $changes,
+                $emailChanged ? $data['email'] : null
+            );
+            if ($token !== null) {
+                $link = RequestUrl::baseUrl() . '/verification-changement-email?token=' . urlencode($token);
+                error_log('[PaperShop] Lien de confirmation du changement email pour ' . $data['email'] . ' : ' . $link);
+                Auth::flash(
+                    'success',
+                    'Le compte a été mis à jour. L’adresse actuelle reste active jusqu’à la confirmation du nouveau lien (lien de démo dans les logs serveur).'
+                );
+            } else {
+                Auth::flash('success', 'Le compte utilisateur a été mis à jour.');
+            }
             \Flight::redirect('/admin/utilisateurs');
+        } catch (InvalidArgumentException $exception) {
+            $errors['email'] = $exception->getMessage();
+            $this->renderForm(array_merge($user, $data), $data, $errors);
         } catch (PDOException $exception) {
             error_log($exception->__toString());
             $errors['global'] = 'Impossible de modifier ce compte. Vérifiez les informations saisies.';
@@ -344,6 +363,9 @@ class UtilisateurAdminController
             'errors' => $errors,
             'roles' => $this->roles->getAll('nom', 'ASC'),
             'hasPrenom' => $this->utilisateurs->supportsPrenom(),
+            'pendingEmailChange' => $user !== null
+                ? $this->utilisateurs->pendingEmailChangeForUser((int) $user['id'])
+                : null,
             'action' => $user === null
                 ? '/admin/utilisateurs/nouveau'
                 : '/admin/utilisateurs/' . (int) $user['id'] . '/modifier',
@@ -391,8 +413,8 @@ class UtilisateurAdminController
 
         if (mb_strlen($data['email']) > 150 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir une adresse email valide.';
-        } elseif ($this->utilisateurs->emailExists($data['email'], $ignoreId)) {
-            $errors['email'] = 'Cette adresse email est déjà utilisée.';
+        } elseif (!$this->utilisateurs->emailAvailableForChange($data['email'], $ignoreId)) {
+            $errors['email'] = 'Cette adresse email est déjà utilisée ou en attente de confirmation.';
         }
 
         if (mb_strlen($data['telephone']) > 30) {

@@ -7,6 +7,9 @@ namespace App\Controller;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
+use App\Support\RequestUrl;
+use InvalidArgumentException;
+use PDOException;
 
 class ProfilController
 {
@@ -38,6 +41,7 @@ class ProfilController
 
         \Flight::render('profil/show.php', [
             'user' => $fresh,
+            'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser((int) $user['id']),
             'profileErrors' => [],
             'passwordErrors' => [],
             'profileOld' => [
@@ -58,13 +62,6 @@ class ProfilController
             return;
         }
         $userId = (int) $user['id'];
-
-        // Whitelist stricte : seuls nom et email sont acceptés. Tout autre champ (role, role_id, actif, etc.) est ignoré.
-        $nom = trim((string) (\Flight::request()->data->nom ?? ''));
-        $email = trim((string) (\Flight::request()->data->email ?? ''));
-
-        $errors = $this->validateProfile($nom, $email, $userId);
-
         $fresh = $this->utilisateurs->findWithRole($userId);
         if ($fresh === null) {
             Auth::logout();
@@ -74,9 +71,18 @@ class ProfilController
         unset($fresh['mot_de_passe']);
         $fresh['role_nom'] = (string) ($user['role_nom'] ?? $fresh['role_nom'] ?? '');
 
+        // Whitelist stricte : seuls nom et email sont acceptés. Tout autre champ (role, role_id, actif, etc.) est ignoré.
+        $nom = trim((string) (\Flight::request()->data->nom ?? ''));
+        $email = trim((string) (\Flight::request()->data->email ?? ''));
+        $currentEmail = (string) ($fresh['email'] ?? '');
+        $emailChanged = $email !== $currentEmail;
+
+        $errors = $this->validateProfile($nom, $email, $userId, $currentEmail);
+
         if ($errors !== []) {
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => $errors,
                 'passwordErrors' => [],
                 'profileOld' => ['nom' => $nom, 'email' => $email],
@@ -87,21 +93,63 @@ class ProfilController
 
         $changes = [
             'nom' => $nom,
-            'email' => $email,
             'date_modification' => date('Y-m-d H:i:s'),
         ];
         if ($this->utilisateurs->supportsPrenom()) {
             $changes['prenom'] = null;
         }
 
-        $this->utilisateurs->update($userId, $changes);
-        // Rafraîchir la session (nom/email/role_nom affichés dans la nav)
-        $updated = $this->utilisateurs->findByEmail($email);
-        if ($updated !== null) {
-            Auth::login($updated);
+        try {
+            $token = $this->utilisateurs->updateWithEmailChange(
+                $userId,
+                $changes,
+                $emailChanged ? $email : null
+            );
+        } catch (InvalidArgumentException $exception) {
+            $errors['email'] = $exception->getMessage();
+            \Flight::render('profil/show.php', [
+                'user' => $fresh,
+                'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
+                'profileErrors' => $errors,
+                'passwordErrors' => [],
+                'profileOld' => ['nom' => $nom, 'email' => $email],
+                'success' => null,
+            ]);
+            return;
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            $errors['global'] = 'Impossible de mettre à jour le profil. Veuillez réessayer.';
+            \Flight::render('profil/show.php', [
+                'user' => $fresh,
+                'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
+                'profileErrors' => $errors,
+                'passwordErrors' => [],
+                'profileOld' => ['nom' => $nom, 'email' => $email],
+                'success' => null,
+            ]);
+            return;
         }
 
-        Auth::flash('success', 'Profil mis à jour.');
+        $updated = $this->utilisateurs->findWithRole($userId);
+        if ($updated === null) {
+            Auth::logout();
+            \Flight::redirect('/login');
+            return;
+        }
+        Auth::login($updated);
+
+        if ($token !== null) {
+            $link = RequestUrl::baseUrl() . '/verification-changement-email?token=' . urlencode($token);
+            error_log('[PaperShop] Lien de confirmation du changement email pour ' . $email . ' : ' . $link);
+            Auth::flash(
+                'success',
+                'Profil mis à jour. L’adresse actuelle reste active jusqu’à la confirmation du nouveau lien (lien de démo dans les logs serveur).'
+            );
+        } elseif ($this->utilisateurs->pendingEmailChangeForUser($userId) !== null) {
+            Auth::flash('success', 'Profil mis à jour. Le changement d’adresse reste en attente de confirmation.');
+        } else {
+            Auth::flash('success', 'Profil mis à jour.');
+        }
         \Flight::redirect('/profil');
     }
 
@@ -143,6 +191,7 @@ class ProfilController
         if ($errors !== []) {
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => [],
                 'passwordErrors' => $errors,
                 'profileOld' => [
@@ -162,7 +211,7 @@ class ProfilController
     /**
      * @return array<string, string>
      */
-    private function validateProfile(string $nom, string $email, int $userId): array
+    private function validateProfile(string $nom, string $email, int $userId, string $currentEmail): array
     {
         $errors = [];
 
@@ -174,10 +223,9 @@ class ProfilController
 
         if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir une adresse email valide.';
-        } else {
-            $existing = $this->utilisateurs->findByEmail($email, true);
-            if ($existing !== null && (int) $existing['id'] !== $userId) {
-                $errors['email'] = 'Cette adresse email est déjà utilisée.';
+        } elseif ($email !== $currentEmail) {
+            if (!$this->utilisateurs->emailAvailableForChange($email, $userId)) {
+                $errors['email'] = 'Cette adresse email est déjà utilisée ou en attente de confirmation.';
             }
         }
 

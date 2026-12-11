@@ -51,8 +51,18 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS verifications_email (
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
 )");
+$pdo->exec("CREATE TABLE IF NOT EXISTS changements_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    nouvel_email TEXT NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id)");
+$pdo->exec("CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le)");
 
 $columns = $pdo->query("PRAGMA table_info('utilisateurs')")->fetchAll();
 $hasEmailVerifie = false;

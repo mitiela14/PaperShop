@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use InvalidArgumentException;
+use Throwable;
+
 class Utilisateur extends BaseModel
 {
     protected string $table = 'utilisateurs';
@@ -231,6 +234,179 @@ class Utilisateur extends BaseModel
         $statement->execute($params);
 
         return $statement->fetch() !== false;
+    }
+
+    public function emailAvailableForChange(string $email, ?int $ignoreUserId = null): bool
+    {
+        $existing = $this->findByEmail($email, true);
+        if ($existing !== null && (int) $existing['id'] !== $ignoreUserId) {
+            return false;
+        }
+
+        $sql = '
+            SELECT utilisateur_id
+            FROM changements_email
+            WHERE nouvel_email = :email
+              AND expire_le >= datetime("now")
+        ';
+        $params = ['email' => trim($email)];
+        if ($ignoreUserId !== null) {
+            $sql .= ' AND utilisateur_id != :user_id';
+            $params['user_id'] = $ignoreUserId;
+        }
+        $sql .= ' LIMIT 1';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return $statement->fetch() === false;
+    }
+
+    /**
+     * @return array{nouvel_email: string, expire_le: string}|null
+     */
+    public function pendingEmailChangeForUser(int $userId): ?array
+    {
+        $statement = $this->pdo->prepare('
+            SELECT nouvel_email, expire_le
+            FROM changements_email
+            WHERE utilisateur_id = :user_id
+              AND expire_le >= datetime("now")
+            LIMIT 1
+        ');
+        $statement->execute(['user_id' => $userId]);
+        $row = $statement->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        return [
+            'nouvel_email' => (string) $row['nouvel_email'],
+            'expire_le' => (string) $row['expire_le'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     */
+    public function updateWithEmailChange(
+        int $userId,
+        array $changes,
+        ?string $newEmail,
+        int $ttlHours = 48
+    ): ?string {
+        unset($changes['email']);
+        $token = $newEmail === null ? null : bin2hex(random_bytes(32));
+
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->exec('DELETE FROM changements_email WHERE expire_le < datetime("now")');
+
+            if ($newEmail !== null) {
+                if (!$this->emailAvailableForChange($newEmail, $userId)) {
+                    throw new InvalidArgumentException('Cette adresse email est déjà utilisée ou en attente de confirmation.');
+                }
+
+                $this->pdo->prepare('DELETE FROM changements_email WHERE utilisateur_id = :user_id')
+                    ->execute(['user_id' => $userId]);
+
+                $statement = $this->pdo->prepare('
+                    INSERT INTO changements_email (utilisateur_id, nouvel_email, token_hash, expire_le)
+                    VALUES (:user_id, :email, :token_hash, :expire_le)
+                ');
+                $statement->execute([
+                    'user_id' => $userId,
+                    'email' => trim($newEmail),
+                    'token_hash' => hash('sha256', $token),
+                    'expire_le' => gmdate('Y-m-d H:i:s', time() + ($ttlHours * 3600)),
+                ]);
+            }
+
+            $this->update($userId, $changes);
+            $this->pdo->commit();
+
+            return $token;
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array{status: 'invalid'}|array{status: 'conflict'}|array{status: 'confirmed', utilisateur_id: int}
+     */
+    public function confirmEmailChange(string $token): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $statement = $this->pdo->prepare('
+                SELECT c.id, c.utilisateur_id, c.nouvel_email
+                FROM changements_email c
+                INNER JOIN utilisateurs u ON u.id = c.utilisateur_id
+                WHERE c.token_hash = :token_hash
+                  AND c.expire_le >= datetime("now")
+                  AND u.actif = 1
+                  AND u.deleted_at IS NULL
+                LIMIT 1
+            ');
+            $statement->execute(['token_hash' => hash('sha256', $token)]);
+            $request = $statement->fetch();
+
+            if ($request === false) {
+                $this->pdo->rollBack();
+                return ['status' => 'invalid'];
+            }
+
+            $existing = $this->pdo->prepare('
+                SELECT id
+                FROM utilisateurs
+                WHERE email = :email AND id != :user_id
+                LIMIT 1
+            ');
+            $existing->execute([
+                'email' => $request['nouvel_email'],
+                'user_id' => $request['utilisateur_id'],
+            ]);
+            if ($existing->fetch() !== false) {
+                $this->pdo->rollBack();
+                return ['status' => 'conflict'];
+            }
+
+            $update = $this->pdo->prepare("
+                UPDATE utilisateurs
+                SET email = :email,
+                    email_verifie_le = datetime('now'),
+                    date_modification = datetime('now')
+                WHERE id = :user_id AND actif = 1 AND deleted_at IS NULL
+            ");
+            $update->execute([
+                'email' => $request['nouvel_email'],
+                'user_id' => $request['utilisateur_id'],
+            ]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return ['status' => 'invalid'];
+            }
+
+            $this->pdo->prepare('DELETE FROM changements_email WHERE id = :id')
+                ->execute(['id' => $request['id']]);
+            $this->pdo->prepare('DELETE FROM verifications_email WHERE utilisateur_id = :user_id')
+                ->execute(['user_id' => $request['utilisateur_id']]);
+            $this->pdo->commit();
+
+            return [
+                'status' => 'confirmed',
+                'utilisateur_id' => (int) $request['utilisateur_id'],
+            ];
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function getRoleIdByName(string $roleName): ?int

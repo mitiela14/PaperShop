@@ -19,6 +19,7 @@
         .muted { color: #666; font-size: 14px; }
         .message { margin: 0 0 14px; padding: 10px 12px; border-radius: 5px; background: #e8f5e9; color: #2e7d32; }
         .error-box { margin: 0 0 14px; padding: 10px 12px; border-radius: 5px; background: #ffebee; color: #b71c1c; }
+        .pending-box { margin: 0 0 14px; padding: 10px 12px; border-radius: 5px; background: #fff8e1; color: #6d4c00; }
         .role-note { margin-top: 6px; font-size: 13px; color: #555; }
     </style>
 </head>
@@ -47,6 +48,12 @@ $profileOld = $profileOld ?? ['nom' => '', 'email' => ''];
         <?php if (!empty($profileErrors['global'])): ?>
             <div class="error-box"><?= htmlspecialchars($profileErrors['global'], ENT_QUOTES, 'UTF-8') ?></div>
         <?php endif; ?>
+        <?php if (!empty($pendingEmailChange)): ?>
+            <div class="pending-box" role="status">
+                Changement d’adresse en attente : <strong><?= htmlspecialchars($pendingEmailChange['nouvel_email'], ENT_QUOTES, 'UTF-8') ?></strong>.
+                L’adresse actuelle reste utilisée jusqu’à la confirmation du lien. Pour en recevoir un nouveau, ressaisissez cette adresse et enregistrez.
+            </div>
+        <?php endif; ?>
 
         <form method="post" action="/profil" novalidate>
             <?= \App\Support\Csrf::field() ?>
@@ -59,6 +66,7 @@ $profileOld = $profileOld ?? ['nom' => '', 'email' => ''];
                 <label for="email">Email *</label>
                 <input id="email" name="email" type="email" maxlength="150" required value="<?= htmlspecialchars((string) ($profileOld['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                 <?php if (!empty($profileErrors['email'])): ?><p class="field-error"><?= htmlspecialchars($profileErrors['email'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                <p class="muted">Une nouvelle adresse ne remplace l’adresse actuelle qu’après confirmation. Le lien de démonstration est consigné dans les logs serveur.</p>
             </div>
             <button class="btn" type="submit">Enregistrer</button>
         </form>

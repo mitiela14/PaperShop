@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
+use App\Support\RequestUrl;
+use PDOException;
 use Throwable;
 
 class AuthController
@@ -48,7 +50,7 @@ class AuthController
             return;
         }
 
-        if ($this->utilisateurs->emailExists($old['email'])) {
+        if (!$this->utilisateurs->emailAvailableForChange($old['email'])) {
             $errors['global'] = "Impossible de créer le compte avec ces informations.";
             $this->renderRegister($errors, $old);
             return;
@@ -64,7 +66,7 @@ class AuthController
             ]);
 
             $verificationToken = $this->utilisateurs->createEmailVerificationToken($userId);
-            $link = $this->baseUrl() . '/verification-email?token=' . urlencode($verificationToken);
+            $link = RequestUrl::baseUrl() . '/verification-email?token=' . urlencode($verificationToken);
             error_log('[PaperShop] Lien de vérification email pour ' . $old['email'] . ' : ' . $link);
 
             Auth::flash('success', 'Inscription réussie. Vérifiez votre email pour activer votre compte (lien de démo dans les logs serveur).');
@@ -176,7 +178,7 @@ class AuthController
             && ($user['email_verifie_le'] ?? null) === null
         ) {
             $token = $this->utilisateurs->createEmailVerificationToken((int) $user['id']);
-            $link = $this->baseUrl() . '/verification-email?token=' . urlencode($token);
+            $link = RequestUrl::baseUrl() . '/verification-email?token=' . urlencode($token);
             error_log('[PaperShop] Lien de vérification email (renvoi) pour ' . $email . ' : ' . $link);
         }
 
@@ -238,7 +240,7 @@ class AuthController
         $user = $this->utilisateurs->findByEmail($email);
         if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
             $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 60);
-            $link = $this->baseUrl() . '/reset-password?token=' . urlencode($token);
+            $link = RequestUrl::baseUrl() . '/reset-password?token=' . urlencode($token);
             error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
             // Dev convenience: show link only in local/dev context.
             Auth::flash('debug_link', $link);
@@ -345,6 +347,50 @@ class AuthController
         \Flight::redirect($redirectTo);
     }
 
+    public function confirmEmailChange(): void
+    {
+        $token = trim((string) (\Flight::request()->query->token ?? ''));
+        try {
+            $result = $token !== ''
+                ? $this->utilisateurs->confirmEmailChange($token)
+                : ['status' => 'invalid'];
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            Auth::start();
+            Auth::flash('error', 'Impossible de confirmer cette adresse pour le moment. Veuillez réessayer.');
+            \Flight::redirect(Auth::check() ? '/profil' : '/login');
+            return;
+        }
+
+        if ($result['status'] !== 'confirmed') {
+            $message = $result['status'] === 'conflict'
+                ? 'Cette adresse email a déjà été utilisée. Demandez un nouveau lien avec une autre adresse.'
+                : 'Ce lien de changement d’adresse est invalide ou expiré.';
+            Auth::start();
+            Auth::flash('error', $message);
+            \Flight::redirect(Auth::check() ? '/profil' : '/login');
+            return;
+        }
+
+        $userId = $result['utilisateur_id'];
+        $currentUser = Auth::user();
+        $redirectTo = '/login';
+        if ($currentUser !== null) {
+            $redirectTo = '/';
+            if ((int) ($currentUser['id'] ?? 0) === $userId) {
+                $updatedUser = $this->utilisateurs->findWithRole($userId);
+                if ($updatedUser !== null) {
+                    Auth::login($updatedUser);
+                    $redirectTo = '/profil';
+                }
+            }
+        }
+
+        Auth::start();
+        Auth::flash('success', 'Nouvelle adresse email confirmée et appliquée.');
+        \Flight::redirect($redirectTo);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -430,16 +476,4 @@ class AuthController
         ]);
     }
 
-    private function baseUrl(): string
-    {
-        $request = \Flight::request();
-        $scheme = (!empty($request->scheme) ? $request->scheme : 'http');
-        $host = $request->host ?? ($_SERVER['HTTP_HOST'] ?? 'localhost:8000');
-        $base = rtrim((string) (\Flight::get('flight.base_url') ?? ''), '/');
-        if ($base === '/') {
-            $base = '';
-        }
-
-        return $scheme . '://' . $host . $base;
-    }
 }

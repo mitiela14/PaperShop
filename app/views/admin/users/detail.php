@@ -44,6 +44,11 @@ require __DIR__ . '/../../partials/breadcrumbs.php';
             <dt>Email</dt>
             <dd><?= htmlspecialchars($user['email'] ?? '-', ENT_QUOTES, 'UTF-8') ?></dd>
 
+            <?php if (!empty($pendingEmailChange)): ?>
+                <dt>Nouvel email en attente</dt>
+                <dd><?= htmlspecialchars($pendingEmailChange['nouvel_email'], ENT_QUOTES, 'UTF-8') ?> — l’adresse actuelle reste active jusqu’à confirmation.</dd>
+            <?php endif; ?>
+
             <dt>Téléphone</dt>
             <dd><?= htmlspecialchars($user['telephone'] ?? '-', ENT_QUOTES, 'UTF-8') ?></dd>
 

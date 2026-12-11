@@ -76,8 +76,8 @@
 | Lien de vérification envoyé à l'inscription (simulation via les logs) | [x] | 2026-12-11 | ETU 2 |
 | Renvoi possible du lien (simulation via les logs) | [x] | 2026-12-11 | ETU 2 |
 | Accès limité tant que l'adresse n'est pas vérifiée | [x] | 2026-12-11 | ETU 2 |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 2026-12-11 | ETU 2 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 2026-12-11 | ETU 2 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :** La connexion et la consultation restent permises, mais toute création, modification ou suppression est refusée tant que `email_verifie_le` est vide. Les comptes existants non vérifiés restent en lecture seule ; ils ne sont pas marqués comme vérifiés automatiquement. La déconnexion et le parcours de vérification restent accessibles.
 

@@ -427,8 +427,19 @@ CREATE TABLE IF NOT EXISTS verifications_email (
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
 );
 
+CREATE TABLE IF NOT EXISTS changements_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    nouvel_email TEXT NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
+CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le);
 
 -- Authentification / utilisateurs
 

@@ -70,6 +70,12 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 - Les comptes existants dont `email_verifie_le` est vide restent en lecture seule ; aucun compte n'est marqué vérifié automatiquement.
 - La déconnexion et le parcours de renvoi du lien restent disponibles.
 
+### Changement d'adresse email
+- Une demande depuis le profil (ou par un administrateur) conserve l'adresse actuelle et crée une demande temporaire pour la nouvelle adresse.
+- Le lien de confirmation expire après 48 heures, son token est stocké sous forme de hash et une nouvelle demande invalide le lien précédent.
+- Seule la confirmation applique la nouvelle adresse et la marque comme vérifiée. Les adresses déjà utilisées ou réservées par une demande en attente sont refusées.
+- Comme pour les autres liens de démonstration, le lien de confirmation est consigné dans les logs serveur; aucun email SMTP n'est envoyé.
+
 ## 4. Autorisation (droits d’accès)
 
 ### Ce qui a été fait

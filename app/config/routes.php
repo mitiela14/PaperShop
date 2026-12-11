@@ -31,6 +31,7 @@ $router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword'])
 $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
 $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 $router->get('/verification-email', [AuthController::class, 'verifyEmail']);
+$router->get('/verification-changement-email', [AuthController::class, 'confirmEmailChange']);
 
 $router->get('/profil', [\App\Controller\ProfilController::class, 'show']);
 $router->post('/profil', [\App\Controller\ProfilController::class, 'updateProfile']);
