@@ -234,7 +234,7 @@ ORDER BY jour ASC;
 
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
+- [x] Contraste du texte vérifié avec un outil (valeur minimale mesurée : 5,02:1 ; WCAG AA ≥ 4,5:1)
 - [ ] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
