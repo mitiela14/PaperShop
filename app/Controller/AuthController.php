@@ -146,9 +146,50 @@ class AuthController
         \Flight::redirect('/');
     }
 
+    public function resendEmailVerification(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        Csrf::requireValid();
+
+        $emailValue = \Flight::request()->data['email'] ?? null;
+        if (!\is_string($emailValue)) {
+            Auth::flash('error', 'Veuillez saisir un email valide.');
+            \Flight::redirect('/login');
+            return;
+        }
+
+        $email = trim($emailValue);
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Auth::flash('error', 'Veuillez saisir un email valide.');
+            \Flight::redirect('/login');
+            return;
+        }
+
+        $user = $this->utilisateurs->findByEmail($email);
+        if (
+            $user !== null
+            && (int) ($user['actif'] ?? 0) === 1
+            && ($user['email_verifie_le'] ?? null) === null
+        ) {
+            $token = $this->utilisateurs->createEmailVerificationToken((int) $user['id']);
+            $link = $this->baseUrl() . '/verification-email?token=' . urlencode($token);
+            error_log('[PaperShop] Lien de vérification email (renvoi) pour ' . $email . ' : ' . $link);
+        }
+
+        Auth::flash(
+            'success',
+            'Si un compte actif non vérifié correspond à cette adresse, un nouveau lien est disponible dans les logs de démonstration.'
+        );
+        \Flight::redirect('/login');
+    }
+
     public function logout(): void
     {
-        Csrf::requireValid();
+        Csrf::requireValid(true);
         Auth::logout();
         Auth::start();
         Auth::flash('success', 'Vous êtes déconnecté.');
@@ -283,12 +324,25 @@ class AuthController
             return;
         }
 
-        $this->utilisateurs->markEmailVerified((int) $record['utilisateur_id']);
+        $userId = (int) $record['utilisateur_id'];
+        $this->utilisateurs->markEmailVerified($userId);
         $this->utilisateurs->consumeEmailVerificationToken((int) $record['id']);
+
+        $redirectTo = '/login';
+        $currentUser = Auth::user();
+        if ($currentUser !== null) {
+            $redirectTo = '/';
+            if ((int) ($currentUser['id'] ?? 0) === $userId) {
+                $verifiedUser = $this->utilisateurs->findWithRole($userId);
+                if ($verifiedUser !== null) {
+                    Auth::login($verifiedUser);
+                }
+            }
+        }
 
         Auth::start();
         Auth::flash('success', 'Adresse email vérifiée. Vous pouvez vous connecter.');
-        \Flight::redirect('/login');
+        \Flight::redirect($redirectTo);
     }
 
     /**

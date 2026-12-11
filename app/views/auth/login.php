@@ -395,6 +395,28 @@
       color: var(--purple-dark);
     }
 
+    .resend-verification {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    .resend-verification summary {
+      color: var(--purple);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .resend-verification .form-subtitle {
+      margin: 12px 0;
+    }
+
+    .resend-verification .field {
+      margin-bottom: 12px;
+    }
+
     .btn-primary {
       width: 100%;
       padding: 15px 18px;
@@ -614,6 +636,26 @@
 
           <button type="submit" class="btn-primary">Se connecter</button>
         </form>
+
+        <details id="resend-verification" class="resend-verification">
+          <summary>Renvoyer le lien de vérification</summary>
+          <p class="form-subtitle">Si vous n'avez pas reçu votre lien, saisissez à nouveau votre adresse email.</p>
+          <form method="post" action="/renvoyer-verification-email">
+            <?= \App\Support\Csrf::field() ?>
+            <div class="field">
+              <label for="resend-email">Adresse email</label>
+              <input
+                type="email"
+                id="resend-email"
+                name="email"
+                placeholder="vous@exemple.com"
+                required
+                autocomplete="email"
+              >
+            </div>
+            <button type="submit" class="btn-primary">Renvoyer le lien</button>
+          </form>
+        </details>
 
         <div class="divider">ou</div>
 

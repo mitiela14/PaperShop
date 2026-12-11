@@ -28,6 +28,7 @@ class Auth
             'email' => (string) ($user['email'] ?? ''),
             'role_id' => (int) ($user['role_id'] ?? 0),
             'role_nom' => (string) ($user['role_nom'] ?? ''),
+            'email_verifie_le' => $user['email_verifie_le'] ?? null,
         ];
     }
 
@@ -66,6 +67,17 @@ class Auth
     public static function check(): bool
     {
         return self::user() !== null;
+    }
+
+    public static function emailVerified(): bool
+    {
+        $user = self::user();
+        if ($user === null) {
+            return true;
+        }
+
+        return is_string($user['email_verifie_le'] ?? null)
+            && trim($user['email_verifie_le']) !== '';
     }
 
     public static function id(): ?int

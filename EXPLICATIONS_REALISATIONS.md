@@ -65,9 +65,10 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 - En développement local, le log permet de tester le flux complet sans dépendance externe.
 - La page « mot de passe oublié » peut afficher le lien de démo en local pour faciliter le test.
 
-### Pourquoi la vérification email ne bloque pas encore la connexion ?
-- Les comptes seed/existants n’ont pas tous passé le flux de vérification.
-- Le mécanisme existe (token + endpoint + colonne `email_verifie_le`), mais le blocage strict à la connexion doit être décidé avec la stratégie de migration des comptes existants.
+### Accès avant vérification de l'adresse email
+- La connexion et la consultation restent possibles, mais les actions de création, modification et suppression sont refusées jusqu'à la vérification.
+- Les comptes existants dont `email_verifie_le` est vide restent en lecture seule ; aucun compte n'est marqué vérifié automatiquement.
+- La déconnexion et le parcours de renvoi du lien restent disponibles.
 
 ## 4. Autorisation (droits d’accès)
 

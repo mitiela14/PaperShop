@@ -24,6 +24,7 @@ $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
+$router->post('/renvoyer-verification-email', [AuthController::class, 'resendEmailVerification']);
 $router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/mot-de-passe-oublie', [AuthController::class, 'showForgotPassword']);
 $router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);

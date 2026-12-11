@@ -46,7 +46,9 @@ $isActive = static function (string $href, string $currentPath): bool {
   .ps-nav__user { color:#6f6578; font-size:13px; }
   .ps-nav__logout { background:#D8CBE8; color:#433454; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; font-size:13px; font-weight:600; }
   .ps-nav__login { background:#7C57A7; color:#fff; text-decoration:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; }
+  .ps-email-verification-banner { max-width:1150px; margin:-12px auto 24px; padding:12px 20px; border:1px solid #D8CBE8; border-radius:10px; background:#F7F1FB; color:#433454; font-size:14px; line-height:1.5; }
   @media (max-width: 700px) { .ps-nav__inner { align-items:flex-start; } .ps-nav__right { margin-left:0; } }
+  @media (max-width: 700px) { .ps-email-verification-banner { margin:-12px 14px 20px; padding:12px 14px; } }
 </style>
 <?php require __DIR__ . '/theme.php'; ?>
 <nav class="ps-nav" aria-label="Navigation principale">
@@ -84,3 +86,9 @@ $isActive = static function (string $href, string $currentPath): bool {
     </div>
   </div>
 </nav>
+<?php if ($navUser !== null && !Auth::emailVerified()): ?>
+  <div class="ps-email-verification-banner" role="status">
+    Votre compte est en lecture seule jusqu’à la vérification de votre adresse email.
+    Déconnectez-vous pour demander un nouveau lien depuis la page de connexion.
+  </div>
+<?php endif; ?>
