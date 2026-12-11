@@ -90,8 +90,8 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Table `AuditLog` ajoutée au schéma (`historique_actions`) | [x] | 2026-12-11 | ETU 2 |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | ETU 2 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | ETU 2 |
 | Changements de rôle enregistrés | [ ] | … | … |
 | Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
 | Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |

@@ -150,7 +150,8 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 - **Journalisation** :
   - table `historique_actions` (table AuditLog du suivi), créée dans le schéma et au démarrage pour les bases existantes ;
   - `App\Models\HistoriqueAction` enregistre l’utilisateur, l’action, la table et l’enregistrement concernés, les détails JSON et la date ;
-  - actions enregistrées : désactiver/réactiver/supprimer (selon les cas).
+  - les échecs de connexion sont enregistrés pour les identifiants invalides, les comptes verrouillés et les comptes inactifs ; seuls un motif générique et l’identifiant du compte connu sont conservés, jamais le mot de passe ni l’adresse saisie ;
+  - suppressions logiques de catégories, produits et utilisateurs, ainsi que la suppression définitive des catégories, sont enregistrées après l’opération.
 - **Sécurité** :
   - contrôles de rôle côté serveur ;
   - garde globale d’authentification.
