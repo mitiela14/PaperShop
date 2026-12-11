@@ -93,17 +93,27 @@ class DashboardController
         $query = \Flight::request()->query;
         $errors = [];
         $today = new DateTimeImmutable('today');
-        $period = trim((string) ($query->periode ?? 'aujourdhui'));
-        if (!in_array($period, ['aujourdhui', '7j', '30j', 'mois', 'personnalise'], true)) {
+        $periodValue = $query['periode'] ?? 'aujourdhui';
+        $period = \is_string($periodValue) ? trim($periodValue) : '';
+        $validPeriods = ['aujourdhui' => true, '7j' => true, '30j' => true, 'mois' => true, 'personnalise' => true];
+        if (!isset($validPeriods[$period])) {
             $errors[] = 'La période sélectionnée est invalide.';
             $period = 'aujourdhui';
         }
 
-        [$from, $to] = $this->resolvePeriod($period, $query, $today, $errors);
-        if ($period === 'personnalise' && $errors !== []) {
+        $dateFrom = $query['du'] ?? '';
+        $dateTo = $query['au'] ?? '';
+        if ($period === 'personnalise' && (!\is_string($dateFrom) || !\is_string($dateTo))) {
+            $errors[] = 'Les dates de la période personnalisée sont invalides.';
             $period = 'aujourdhui';
-            $from = $today;
-            $to = $today;
+            [$from, $to] = [$today, $today];
+        } else {
+            [$from, $to] = $this->resolvePeriod($period, $query, $today, $errors);
+            if ($period === 'personnalise' && $errors !== []) {
+                $period = 'aujourdhui';
+                $from = $today;
+                $to = $today;
+            }
         }
 
         $userId = (int) Auth::id();
@@ -120,6 +130,14 @@ class DashboardController
             $from->format('Y-m-d'),
             $to->format('Y-m-d')
         );
+        $dailyRows = $this->commandes->dashboardDailySeries(
+            $userId,
+            $role,
+            $from->format('Y-m-d'),
+            $to->format('Y-m-d')
+        );
+        $chart = $this->buildChart($from, $to, $dailyRows);
+        $chartMaxRevenue = max(array_column($chart['buckets'], 'revenue'));
 
         \Flight::render('dashboard/daily-orders.php', [
             'ordersCount' => $todaySummary['orders_count'],
@@ -128,8 +146,10 @@ class DashboardController
             'todayLabel' => $today->format('d/m/Y'),
             'periodCode' => $period,
             'periodLabel' => $this->formatPeriodLabel($from, $to),
-            'dateFrom' => $period === 'personnalise' ? (string) ($query->du ?? '') : '',
-            'dateTo' => $period === 'personnalise' ? (string) ($query->au ?? '') : '',
+            'chart' => $chart,
+            'chartMaxRevenue' => $chartMaxRevenue,
+            'dateFrom' => $period === 'personnalise' ? $dateFrom : '',
+            'dateTo' => $period === 'personnalise' ? $dateTo : '',
             'errors' => $errors,
         ]);
     }

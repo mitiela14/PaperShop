@@ -16,6 +16,17 @@
         .period-fields label { display: grid; gap: 6px; font-weight: 600; }
         .period-fields button { justify-self: start; }
         .period-errors { margin-bottom: 16px; padding: 12px; border: 1px solid #F0C3CA; border-radius: 8px; background: #FFF1F2; color: #8F2634; }
+        .chart-section { margin-top: 24px; padding: 24px; border: 1px solid #EADFF0; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(124, 87, 167, .08); }
+        .chart-section h2 { margin-top: 0; font-size: 1.25rem; }
+        .chart-scroll { max-width: 100%; overflow-x: auto; }
+        .chart-bars { display: flex; align-items: stretch; gap: 12px; width: max-content; min-width: 100%; height: 240px; padding: 8px 0; border-bottom: 1px solid #CBBBD6; }
+        .chart-column { display: grid; flex: 0 0 76px; grid-template-rows: 28px minmax(0, 1fr) 32px; height: 100%; text-align: center; }
+        .chart-value { overflow: hidden; color: #4A3F56; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+        .chart-track { display: flex; align-items: flex-end; justify-content: center; min-height: 0; border-radius: 7px 7px 0 0; background: #F7F3F8; }
+        .chart-bar { width: 34px; border-radius: 7px 7px 0 0; background: #7C57A7; }
+        .chart-label { color: #6F6578; font-size: .75rem; }
+        .chart-table-wrap { max-width: 100%; margin-top: 20px; overflow-x: auto; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
     </style>
 </head>
 <body>
@@ -83,6 +94,52 @@ require __DIR__ . '/../partials/breadcrumbs.php';
             <p class="muted"><?= (int) $pendingOrdersCount === 1 ? 'commande en attente' : 'commandes en attente' ?></p>
         </section>
     </div>
+    <section class="chart-section" aria-labelledby="revenue-chart-heading">
+        <h2 id="revenue-chart-heading">Évolution du chiffre d'affaires</h2>
+        <p class="muted">Chiffre d'affaires livré <?= htmlspecialchars($periodLabel, ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars($chart['granularityLabel'], ENT_QUOTES, 'UTF-8') ?>.</p>
+        <?php if ($chartMaxRevenue <= 0): ?>
+            <p class="muted">Aucun chiffre d'affaires livré sur cette période.</p>
+        <?php endif; ?>
+        <div class="chart-scroll">
+            <div class="chart-bars" role="img" aria-label="Graphique en barres du chiffre d'affaires livré <?= htmlspecialchars($periodLabel, ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars($chart['granularityLabel'], ENT_QUOTES, 'UTF-8') ?>. Les valeurs détaillées sont dans le tableau suivant.">
+                <?php foreach ($chart['buckets'] as $bucket): ?>
+                    <?php
+                    $revenue = (float) $bucket['revenue'];
+                    $barHeight = $chartMaxRevenue > 0 ? max(1, ($revenue / $chartMaxRevenue) * 100) : 0;
+                    $formattedRevenue = number_format($revenue, 2, ',', ' ');
+                    ?>
+                    <div class="chart-column">
+                        <span class="chart-value"><?= $formattedRevenue ?> Ar</span>
+                        <div class="chart-track">
+                            <div class="chart-bar" style="height: <?= $barHeight ?>%" title="<?= htmlspecialchars($bucket['tooltip'] . ' : ' . $formattedRevenue . ' Ar', ENT_QUOTES, 'UTF-8') ?>"></div>
+                        </div>
+                        <span class="chart-label"><?= htmlspecialchars($bucket['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="chart-table-wrap">
+            <table>
+                <caption class="visually-hidden">Données du graphique du chiffre d'affaires</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Période</th>
+                        <th scope="col">Chiffre d'affaires livré (Ar)</th>
+                        <th scope="col">Commandes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($chart['buckets'] as $bucket): ?>
+                        <tr>
+                            <th scope="row"><?= htmlspecialchars($bucket['label'], ENT_QUOTES, 'UTF-8') ?></th>
+                            <td><?= number_format((float) $bucket['revenue'], 2, ',', ' ') ?></td>
+                            <td><?= (int) $bucket['orders'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
 </body>
 </html>
