@@ -152,7 +152,8 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
   - `App\Models\HistoriqueAction` enregistre l’utilisateur, l’action, la table et l’enregistrement concernés, les détails JSON et la date ;
   - les échecs de connexion sont enregistrés pour les identifiants invalides, les comptes verrouillés et les comptes inactifs ; seuls un motif générique et l’identifiant du compte connu sont conservés, jamais le mot de passe ni l’adresse saisie ;
   - les changements de rôle par un administrateur enregistrent les rôles précédent et nouveau, dans la même transaction que la modification du compte ;
-  - suppressions logiques de catégories, produits et utilisateurs, ainsi que la suppression définitive des catégories, sont enregistrées après l’opération.
+  - suppressions logiques de catégories, produits et utilisateurs, ainsi que la suppression définitive des catégories, sont enregistrées après l’opération ;
+  - l’écran `/admin/journal` est protégé par le rôle administrateur, accessible depuis sa navigation, paginé par 25 événements et filtrable par action, utilisateur (y compris les événements sans compte identifié) et période ; les détails internes ne sont pas affichés.
 - **Sécurité** :
   - contrôles de rôle côté serveur ;
   - garde globale d’authentification.

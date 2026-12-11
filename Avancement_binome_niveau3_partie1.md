@@ -93,8 +93,8 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 | Connexions échouées enregistrées | [x] | 2026-12-11 | ETU 2 |
 | Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | ETU 2 |
 | Changements de rôle enregistrés | [x] | 2026-12-11 | ETU 2 |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | ETU 2 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | ETU 2 |
 | Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
 
 **Liste des actions journalisées et justification de chacune :**

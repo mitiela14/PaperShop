@@ -25,6 +25,7 @@ if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
 }
 if ($role === 'ADMINISTRATEUR') {
     $items[] = ['label' => 'Utilisateurs', 'href' => '/admin/utilisateurs', 'roles' => ['ADMINISTRATEUR']];
+    $items[] = ['label' => 'Journal', 'href' => '/admin/journal', 'roles' => ['ADMINISTRATEUR']];
 }
 
 $isActive = static function (string $href, string $currentPath): bool {
