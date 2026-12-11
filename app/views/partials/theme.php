@@ -45,7 +45,7 @@
 
     .btn:not(.secondary):not(.btn-secondary):not(.danger):not(.btn-danger):not(.success),
     .button:not(.secondary):not(.danger),
-    button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger),
+    button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):not(.ps-nav__logout),
     button[type="button"]:not(.secondary):not(.danger):not(.success):not(.btn-danger),
     a.primary, .ps-nav__login,
     .btn.success, .button.success, button.success {
@@ -56,7 +56,7 @@
 
     .btn:not(.secondary):not(.btn-secondary):not(.danger):not(.btn-danger):not(.success):hover,
     .button:not(.secondary):not(.danger):hover,
-    button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):hover,
+    button[type="submit"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):not(.ps-nav__logout):hover,
     button[type="button"]:not(.secondary):not(.danger):not(.success):not(.btn-danger):hover,
     a.primary:hover, .ps-nav__login:hover,
     .btn.success:hover, .button.success:hover, button.success:hover {
