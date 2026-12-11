@@ -80,11 +80,24 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS demandes_reinitialisation_mot_de_passe (
     ip TEXT,
     date_demande DATETIME DEFAULT CURRENT_TIMESTAMP
 )");
+$pdo->exec("CREATE TABLE IF NOT EXISTS historique_statuts_commandes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    ancien_statut TEXT NOT NULL,
+    nouveau_statut TEXT NOT NULL,
+    utilisateur_id INTEGER,
+    date_changement DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (commande_id) REFERENCES commandes(id),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
+    CHECK (ancien_statut IN ('draft', 'validated', 'delivered', 'cancelled')),
+    CHECK (nouveau_statut IN ('draft', 'validated', 'delivered', 'cancelled'))
+)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_demande_reset_email ON demandes_reinitialisation_mot_de_passe(email, date_demande)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_demande_reset_ip ON demandes_reinitialisation_mot_de_passe(ip, date_demande)");
+$pdo->exec("CREATE INDEX IF NOT EXISTS idx_historique_statuts_commande ON historique_statuts_commandes(commande_id, date_changement)");
 
 $columns = $pdo->query("PRAGMA table_info('utilisateurs')")->fetchAll();
 $hasEmailVerifie = false;
