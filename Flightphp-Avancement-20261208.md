@@ -159,7 +159,7 @@
 | Commandes du jour | [x] | 2026-12-11 | deux |
 | Chiffre d'affaires | [x] | 2026-12-11 | deux |
 | Commandes en attente | [x] | 2026-12-11 | deux |
-| Choix de la période | [ ] | … | … |
+| Choix de la période | [x] | 2026-12-11 | deux |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 

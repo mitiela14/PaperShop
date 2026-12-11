@@ -11,6 +11,11 @@
         .dashboard-card h1, .dashboard-card h2 { margin-top: 0; font-size: 1.25rem; }
         .metric { margin: 12px 0 4px; color: #7C57A7; font-size: clamp(2.5rem, 12vw, 4rem); font-weight: 700; line-height: 1; }
         .muted { color: #6F6578; }
+        .period-selector { margin-bottom: 20px; padding: 20px; border: 1px solid #EADFF0; border-radius: 12px; background: #fff; }
+        .period-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end; }
+        .period-fields label { display: grid; gap: 6px; font-weight: 600; }
+        .period-fields button { justify-self: start; }
+        .period-errors { margin-bottom: 16px; padding: 12px; border: 1px solid #F0C3CA; border-radius: 8px; background: #FFF1F2; color: #8F2634; }
     </style>
 </head>
 <body>
@@ -23,6 +28,42 @@ $breadcrumbs = [
 require __DIR__ . '/../partials/breadcrumbs.php';
 ?>
 <main>
+    <section class="period-selector" aria-labelledby="period-heading">
+        <h2 id="period-heading">Choix de la période</h2>
+        <?php if ($errors !== []): ?>
+            <div class="period-errors" role="alert">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+        <form method="get" action="/tableau-de-bord">
+            <div class="period-fields">
+                <label for="periode">
+                    Période
+                    <select id="periode" name="periode">
+                        <option value="aujourdhui" <?= $periodCode === 'aujourdhui' ? 'selected' : '' ?>>Aujourd'hui</option>
+                        <option value="7j" <?= $periodCode === '7j' ? 'selected' : '' ?>>7 derniers jours</option>
+                        <option value="30j" <?= $periodCode === '30j' ? 'selected' : '' ?>>30 derniers jours</option>
+                        <option value="mois" <?= $periodCode === 'mois' ? 'selected' : '' ?>>Mois en cours</option>
+                        <option value="personnalise" <?= $periodCode === 'personnalise' ? 'selected' : '' ?>>Période personnalisée</option>
+                    </select>
+                </label>
+                <label for="du">
+                    Du (période personnalisée)
+                    <input id="du" name="du" type="date" value="<?= htmlspecialchars($dateFrom, ENT_QUOTES, 'UTF-8') ?>">
+                </label>
+                <label for="au">
+                    Au (période personnalisée)
+                    <input id="au" name="au" type="date" value="<?= htmlspecialchars($dateTo, ENT_QUOTES, 'UTF-8') ?>">
+                </label>
+                <button class="btn" type="submit">Appliquer</button>
+            </div>
+        </form>
+        <p class="muted">Le compteur « Commandes du jour » reste fixé à aujourd'hui. Le chiffre d'affaires et les commandes en attente suivent la période choisie.</p>
+    </section>
     <div class="dashboard-grid">
         <section class="dashboard-card" aria-labelledby="daily-orders-heading">
             <h1 id="daily-orders-heading">Commandes du jour</h1>
@@ -31,13 +72,13 @@ require __DIR__ . '/../partials/breadcrumbs.php';
             <p class="muted"><?= (int) $ordersCount === 1 ? 'commande enregistrée' : 'commandes enregistrées' ?></p>
         </section>
         <section class="dashboard-card" aria-labelledby="daily-revenue-heading">
-            <h2 id="daily-revenue-heading">Chiffre d'affaires du jour</h2>
-            <p class="muted">Montant net des commandes livrées créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
+            <h2 id="daily-revenue-heading">Chiffre d'affaires</h2>
+            <p class="muted">Montant net des commandes livrées <?= htmlspecialchars($periodLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
             <p class="metric"><?= number_format((float) $deliveredRevenue, 2, ',', ' ') ?> Ar</p>
         </section>
         <section class="dashboard-card" aria-labelledby="pending-orders-heading">
             <h2 id="pending-orders-heading">Commandes en attente</h2>
-            <p class="muted">Commandes en brouillon ou validées, créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
+            <p class="muted">Commandes en brouillon ou validées <?= htmlspecialchars($periodLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
             <p class="metric" aria-label="<?= (int) $pendingOrdersCount ?> commandes en attente"><?= (int) $pendingOrdersCount ?></p>
             <p class="muted"><?= (int) $pendingOrdersCount === 1 ? 'commande en attente' : 'commandes en attente' ?></p>
         </section>

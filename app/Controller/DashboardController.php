@@ -45,7 +45,7 @@ class DashboardController
         $errors = [];
 
         $period = trim((string) ($query->periode ?? self::DEFAULT_PERIOD));
-        if (!in_array($period, ['aujourdhui', '7j', '30j', 'mois', 'personnalise'], true)) {
+        if (!\in_array($period, ['aujourdhui', '7j', '30j', 'mois', 'personnalise'], true)) {
             $errors[] = 'La période sélectionnée est invalide.';
             $period = self::DEFAULT_PERIOD;
         }
@@ -90,19 +90,47 @@ class DashboardController
     {
         Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
 
+        $query = \Flight::request()->query;
+        $errors = [];
         $today = new DateTimeImmutable('today');
-        $summary = $this->commandes->dashboardSummary(
-            (int) Auth::id(),
-            (string) Auth::role(),
+        $period = trim((string) ($query->periode ?? 'aujourdhui'));
+        if (!in_array($period, ['aujourdhui', '7j', '30j', 'mois', 'personnalise'], true)) {
+            $errors[] = 'La période sélectionnée est invalide.';
+            $period = 'aujourdhui';
+        }
+
+        [$from, $to] = $this->resolvePeriod($period, $query, $today, $errors);
+        if ($period === 'personnalise' && $errors !== []) {
+            $period = 'aujourdhui';
+            $from = $today;
+            $to = $today;
+        }
+
+        $userId = (int) Auth::id();
+        $role = (string) Auth::role();
+        $todaySummary = $this->commandes->dashboardSummary(
+            $userId,
+            $role,
             $today->format('Y-m-d'),
             $today->format('Y-m-d')
         );
+        $periodSummary = $this->commandes->dashboardSummary(
+            $userId,
+            $role,
+            $from->format('Y-m-d'),
+            $to->format('Y-m-d')
+        );
 
         \Flight::render('dashboard/daily-orders.php', [
-            'ordersCount' => $summary['orders_count'],
-            'deliveredRevenue' => $summary['delivered_net'],
-            'pendingOrdersCount' => $summary['pending_count'],
+            'ordersCount' => $todaySummary['orders_count'],
+            'deliveredRevenue' => $periodSummary['delivered_net'],
+            'pendingOrdersCount' => $periodSummary['pending_count'],
             'todayLabel' => $today->format('d/m/Y'),
+            'periodCode' => $period,
+            'periodLabel' => $this->formatPeriodLabel($from, $to),
+            'dateFrom' => $period === 'personnalise' ? (string) ($query->du ?? '') : '',
+            'dateTo' => $period === 'personnalise' ? (string) ($query->au ?? '') : '',
+            'errors' => $errors,
         ]);
     }
 
