@@ -220,6 +220,10 @@ class UtilisateurAdminController
             return;
         }
 
+        $roleChanged = (int) $user['role_id'] !== (int) $data['role_id'];
+        $oldRoleName = (string) $user['role_nom'];
+        $newRoleName = $roleChanged ? $this->roleName((int) $data['role_id']) : null;
+
         $changes = [
             'nom' => $data['nom'],
             'telephone' => $data['telephone'] !== '' ? $data['telephone'] : null,
@@ -238,11 +242,31 @@ class UtilisateurAdminController
 
         try {
             $emailChanged = $data['email'] !== (string) $user['email'];
-            $token = $this->utilisateurs->updateWithEmailChange(
-                $userId,
-                $changes,
-                $emailChanged ? $data['email'] : null
-            );
+            $pdo = $this->utilisateurs->getPdo();
+            $pdo->beginTransaction();
+            try {
+                $token = $this->utilisateurs->updateWithEmailChange(
+                    $userId,
+                    $changes,
+                    $emailChanged ? $data['email'] : null
+                );
+                if ($roleChanged) {
+                    $this->historique->log(
+                        Auth::id(),
+                        'changement_role',
+                        'utilisateur',
+                        $userId,
+                        ['ancien_role' => $oldRoleName, 'nouveau_role' => $newRoleName]
+                    );
+                }
+                $pdo->commit();
+            } catch (\Throwable $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $exception;
+            }
+
             if ($token !== null) {
                 $link = RequestUrl::baseUrl() . '/verification-changement-email?token=' . urlencode($token);
                 error_log('[PaperShop] Lien de confirmation du changement email pour ' . $data['email'] . ' : ' . $link);
@@ -303,7 +327,7 @@ class UtilisateurAdminController
             $willBeActive ? 'reactiver' : 'desactiver',
             'utilisateur',
             $userId,
-            ['email' => $user['email'] ?? null, 'role' => $user['role_nom'] ?? null]
+            ['role' => $user['role_nom'] ?? null]
         );
 
         Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
@@ -335,7 +359,7 @@ class UtilisateurAdminController
 
         try {
             $this->utilisateurs->softDelete($userId);
-            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId, ['email' => $user['email'] ?? null]);
+            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId);
             Auth::flash('success', 'Utilisateur supprimé (suppression logique).');
         } catch (\Throwable $exception) {
             error_log($exception->__toString());

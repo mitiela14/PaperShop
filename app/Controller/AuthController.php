@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Models\HistoriqueAction;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
@@ -18,10 +19,12 @@ class AuthController
     private const RESET_MAX_PER_IP = 10;
 
     private Utilisateur $utilisateurs;
+    private HistoriqueAction $historique;
 
     public function __construct()
     {
         $this->utilisateurs = new Utilisateur();
+        $this->historique = new HistoriqueAction();
     }
 
     public function showRegister(): void
@@ -127,6 +130,7 @@ class AuthController
         $genericError = 'Identifiants invalides ou compte indisponible.';
 
         if ($user !== null && $this->utilisateurs->isLocked($user)) {
+            $this->logFailedLogin($user, 'compte_verrouille');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
@@ -136,12 +140,14 @@ class AuthController
             if ($user !== null) {
                 $this->utilisateurs->recordFailedLogin((int) $user['id'], (int) ($user['login_attempts'] ?? 0));
             }
+            $this->logFailedLogin($user, 'identifiants_invalides');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
         }
 
         if ((int) ($user['actif'] ?? 0) !== 1) {
+            $this->logFailedLogin($user, 'compte_inactif');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
@@ -496,5 +502,19 @@ class AuthController
         $ip = $_SERVER['REMOTE_ADDR'] ?? null;
 
         return is_string($ip) && $ip !== '' ? $ip : null;
+    }
+
+    /**
+     * @param array<string, mixed>|null $user
+     */
+    private function logFailedLogin(?array $user, string $reason): void
+    {
+        $this->historique->log(
+            $user === null ? null : (int) $user['id'],
+            'connexion_echouee',
+            'utilisateurs',
+            $user === null ? null : (int) $user['id'],
+            ['raison' => $reason]
+        );
     }
 }

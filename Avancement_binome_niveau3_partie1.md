@@ -89,13 +89,13 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma (`historique_actions`) | [x] | 2026-12-11 | ETU 2 |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | ETU 2 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | ETU 2 |
+| Changements de rôle enregistrés | [x] | 2026-12-11 | ETU 2 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | ETU 2 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | ETU 2 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | ETU 2 |
 
 **Liste des actions journalisées et justification de chacune :**
 

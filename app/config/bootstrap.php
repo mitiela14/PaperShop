@@ -33,6 +33,20 @@ $pdo = new PDO(
 );
 $pdo->exec('PRAGMA foreign_keys = ON');
 
+$pdo->exec("CREATE TABLE IF NOT EXISTS historique_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER,
+    point_vente_id INTEGER,
+    action TEXT NOT NULL,
+    table_concernee TEXT,
+    enregistrement_id INTEGER,
+    details TEXT,
+    date_action DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
+    FOREIGN KEY (point_vente_id) REFERENCES points_vente(id)
+)");
+$pdo->exec("CREATE INDEX IF NOT EXISTS idx_historique_actions_date ON historique_actions(date_action)");
+
 $pdo->exec("CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     utilisateur_id INTEGER NOT NULL,

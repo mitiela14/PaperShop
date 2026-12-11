@@ -335,6 +335,7 @@ CREATE TABLE IF NOT EXISTS promotions_commandes (
 -- 17. HISTORIQUE DES ACTIONS
 -- =====================================================
 
+-- Journal d'audit applicatif (table AuditLog dans le suivi des fonctions).
 CREATE TABLE IF NOT EXISTS historique_actions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     utilisateur_id INTEGER,
