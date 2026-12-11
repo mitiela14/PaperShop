@@ -39,8 +39,8 @@
 | 2 | Vérification de l'adresse e-mail | À faire | … |
 | 3 | Journal des actions sensibles | À faire | … |
 | 4 | Historique des changements de statut des commandes | Terminé | 2026-12-11 |
-| 5 | Tests de sécurité de la partie 1 | À faire | … |
-| 6 | Jalon de la partie 1 | À faire | … |
+| 5 | Tests de sécurité de la partie 1 | Terminé | 2026-12-11 |
+| 6 | Jalon de la partie 1 | Terminé | 2026-12-11 |
 
 ---
 
@@ -152,12 +152,12 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** https://github.com/mitiela14/PaperShop/commits/etape5-6-tests-jalon
 
 ---
 
@@ -183,6 +183,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 2026-12-11 | ≈ 2 h | Vérification des prérequis du niveau 2 ; contrôle de l'étape « mot de passe oublié » déjà en place ; ajout de la limitation des demandes (3 par e-mail et 10 par IP sur 15 minutes) ; tests du parcours complet et du rejeu de jeton | Attente de validation avant de passer à l'étape 2 (vérification de l'adresse e-mail) | Aucun |
 | 2026-12-11 | ≈ 30 min | Étape 4 : constat des transitions déjà contrôlées côté serveur ; ajout de la table `historique_statuts_commandes`, de l'enregistrement automatique et de l'affichage chronologique dans le détail d'une commande ; tests des transitions autorisées et refusées | Attente de validation avant l'étape 5 (tests de sécurité) | Aucun |
+| 2026-12-11 | ≈ 1 h 30 | Étape 5 : tests des jetons (expiré, déjà utilisé), de l'énumération des adresses, de la limitation des demandes, de l'accès au journal (403) et des changements de statut non autorisés ; étape 6 : alignement de `schema.sql`, mise à jour du `README`, validation du jalon | Attente de validation avant la partie 2 | Aucun |
 
 ---
 
