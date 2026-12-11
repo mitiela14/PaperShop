@@ -41,7 +41,7 @@
 | 3 | Tri, recherche et filtres | Terminé | 2026-12-09 |
 | 4 | Formulaires complets | Terminé | 2026-12-08 |
 | 5 | Suppression logique et suppression définitive | Terminé | 2026-12-08 |
-| 6 | Tableau de bord | À faire | … |
+| 6 | Tableau de bord | En cours | … |
 | 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur |Terminé| 2026-12-07 |
 | 9 | Design finalisé | À faire | … |
@@ -156,7 +156,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
+| Commandes du jour | [x] | 2026-12-11 | deux |
 | Chiffre d'affaires | [ ] | … | … |
 | Commandes en attente | [ ] | … | … |
 | Choix de la période | [ ] | … | … |
@@ -248,7 +248,7 @@ ORDER BY jour ASC;
 **Règles des composants :** boutons principaux violets, secondaires lavande, actions destructives rouges ; champs avec dimensions, bordures et focus cohérents ; tableaux avec en-têtes lavande, cellules alignées et séparateurs uniformes.
 
 **Remarques de la personne qui a testé et corrections apportées :**
-il a dit 
+il a dit ok
 …
 
 ---
@@ -256,7 +256,7 @@ il a dit
 ## Étape 10 : Jalon final et démonstration
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
 - [x] `schema.sql` et `seed.sql` à jour
 - [x] Maquettes et charte ajoutées au dépôt
 - [x] Note de recherche complète, sources incluses
@@ -266,9 +266,9 @@ il a dit
 - [x] S'inscrire, puis se connecter
 - [x] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
 - [x] Créer une commande de deux lignes pour ce client
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
-- [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
+- [x] Supprimer un élément avec confirmation et vérifier le comportement des données liées
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 

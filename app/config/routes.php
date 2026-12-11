@@ -17,6 +17,7 @@ use App\Controller\UtilisateurAdminController;
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/admin', [HomeController::class, 'index']);
 $router->get('/test-pdo', [HomeController::class, 'testPdo']);
+$router->get('/tableau-de-bord', [DashboardController::class, 'dailyOrders']);
 $router->get('/api/tableau-de-bord', [DashboardController::class, 'index']);
 
 $router->get('/register', [AuthController::class, 'showRegister']);

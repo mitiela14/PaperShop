@@ -20,6 +20,9 @@ if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
 if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT'], true)) {
     $items[] = ['label' => 'Commandes', 'href' => '/commandes', 'roles' => ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT']];
 }
+if (in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true)) {
+    $items[] = ['label' => 'Tableau de bord', 'href' => '/tableau-de-bord', 'roles' => ['ADMINISTRATEUR', 'GESTIONNAIRE']];
+}
 if ($role === 'ADMINISTRATEUR') {
     $items[] = ['label' => 'Utilisateurs', 'href' => '/admin/utilisateurs', 'roles' => ['ADMINISTRATEUR']];
 }

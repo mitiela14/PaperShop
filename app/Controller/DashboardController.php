@@ -86,6 +86,24 @@ class DashboardController
         ]);
     }
 
+    public function dailyOrders(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+
+        $today = new DateTimeImmutable('today');
+        $summary = $this->commandes->dashboardSummary(
+            (int) Auth::id(),
+            (string) Auth::role(),
+            $today->format('Y-m-d'),
+            $today->format('Y-m-d')
+        );
+
+        \Flight::render('dashboard/daily-orders.php', [
+            'ordersCount' => $summary['orders_count'],
+            'todayLabel' => $today->format('d/m/Y'),
+        ]);
+    }
+
     /**
      * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}
      */
