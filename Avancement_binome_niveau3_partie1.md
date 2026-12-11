@@ -191,17 +191,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | RAPANOELA Ny Antema Zo Mitia — vérification des prérequis du niveau 2 ; étape 1 (mot de passe oublié : pages de demande et de saisie, jeton aléatoire haché, expiration 10 minutes, usage unique, message générique, limitation des demandes) ; étape 4 (table d'historique des statuts, enregistrement transactionnel, affichage chronologique, transitions autorisées) ; étape 5 (tests de sécurité) ; étape 6 (jalon, `README`, alignement de `schema.sql`) |
+| Membre 2 (ETU 2) | Raherinjato Ny Ando Linah — étape 2 (vérification de l'adresse e-mail, renvoi du lien, accès limité tant que l'adresse n'est pas vérifiée, changement d'adresse sécurisé) ; étape 3 (journal des actions sensibles : table `historique_actions`, connexions échouées, suppressions, changements de rôle, écran `/admin/journal`, filtres et pagination, aucune donnée sensible) ; charte et présentation des pages |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** le parcours complet de réinitialisation fonctionne (demande → lien → nouveau mot de passe → connexion) avec un jeton aléatoire stocké haché, une expiration de 10 minutes et un usage unique. La limitation des demandes et le message générique évitent l'énumération des comptes. Le journal des actions sensibles est réservé à l'administrateur, filtrable et paginé, et l'historique des changements de statut s'affiche de façon chronologique. Les six tests de sécurité demandés passent et le dépôt reste propre.
 
-**Difficultés principales :** …
+**Difficultés principales :** le décalage de fuseau horaire entre le stockage du jeton et `datetime('now')` de SQLite (le jeton restait valable environ 3 heures de trop, corrigé en stockant l'expiration en UTC) ; les conflits Git entre branches travaillées en parallèle, résolus à la main ; l'ajout de la limitation des demandes sans révéler si le compte existe ; la compréhension des rôles autorisés pour chaque transition de statut.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** un jeton de réinitialisation doit être aléatoire, stocké haché en base (jamais en clair), expirer vite et ne servir qu'une seule fois. Il faut aussi répondre le même message que le compte existe ou non, limiter le nombre de demandes, contrôler les rôles et les transitions côté serveur (jamais uniquement dans l'interface), et journaliser les actions sensibles sans jamais y écrire de mot de passe ni de jeton.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** brancher un envoi réel d'e-mails (SMTP) à la place de la simulation par les logs ; ajouter des tests automatisés (PHPUnit) pour les jetons et les autorisations ; vérifier la limitation des demandes derrière un proxy (récupération de la vraie IP) ; approfondir la révocation de session après un changement de mot de passe.
