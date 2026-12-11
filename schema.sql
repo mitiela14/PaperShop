@@ -477,6 +477,10 @@ CREATE INDEX IF NOT EXISTS idx_demande_reset_ip ON demandes_reinitialisation_mot
 -- Authentification / utilisateurs
 
 ALTER TABLE utilisateurs ADD COLUMN deleted_at DATETIME;
+
+-- Limitation des tentatives de connexion (étape 1)
+ALTER TABLE utilisateurs ADD COLUMN login_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE utilisateurs ADD COLUMN locked_until DATETIME;
 --
 -- Soft delete métier (étape 5)
 ALTER TABLE categories ADD COLUMN deleted_at DATETIME;
