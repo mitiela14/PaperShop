@@ -306,7 +306,11 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-06 | ≈ 2 h | Création du dépôt GitHub partagé, structure initiale du projet, `.gitignore`, conventions de travail | Installer et configurer l’environnement PHP/Composer | Aucun |
+| 2026-12-07 | ≈ 6 h | Installation de FlightPHP, schéma SQLite + `seed.sql`, authentification et rôles (inscription, connexion, reset mot de passe, vérification e-mail, anti-bruteforce), CRUD produits/catégories/utilisateurs, vues clients, navigation et fil d’Ariane | Finaliser les formulaires et le parcours commande | Configuration FlightPHP/autoload, ajustements de routes et de droits par rôle |
+| 2026-12-08 | ≈ 7 h | Commandes et lignes (backend + pages), mouvements de stock, formulaires complets (CSRF, validations, erreurs par champ), suppression logique (`deleted_at`) avec règles sur les données liées, profil utilisateur | Tableau de bord, design final, scénario de démonstration | Choix des règles de suppression (catégories/produits, historique), erreurs `git index.lock` dues à des processus concurrents |
+| 2026-12-09 | ≈ 3 h | Backend du tableau de bord (API JSON : commandes du jour, CA livré, commandes en attente, périodes et séries), `visibleTotals`, documentation de l’étape 6 | Front du tableau de bord (cartes + graphique), design final | Branche divergente avec `origin/main` (stratégie de pull à définir) |
+| 2026-12-11 | ≈ 5 h | Front du tableau de bord (cartes, sélecteur de période, graphique), charte visuelle et composants, contraste vérifié (5,02:1), scénario de démonstration complet | Mettre à jour le tableau d’ensemble, vérifier README/`schema.sql`/`seed.sql`, commit final | Accessibilité/contraste, cohérence des totaux entre tableau de bord et listes |
 
 ---
 
@@ -314,17 +318,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1, `mitiela14`) | Initialisation du dépôt et configuration de FlightPHP ; authentification et sécurité (inscription/connexion, rôles, reset de mot de passe, vérification e-mail, anti-bruteforce) ; vues clients ; navigation et fil d’Ariane ; formulaires complets (CSRF, validations serveur, erreurs par champ) ; suppression logique et migrations `ALTER TABLE` ; profil utilisateur (nom/e-mail, mot de passe, rôle verrouillé) ; backend du tableau de bord (API JSON, agrégations, périodes) ; documentation d’avancement et README. |
+| Membre 2 (ETU 2, `nyandomm6-crypto`) | Structure SQL (schéma, seed) et modèles ; CRUD utilisateurs (admin), produits et catégories ; recherche, filtres, tri et pagination côté serveur ; fiches détail client et produit ; mouvements de stock ; pages commandes et lignes de commande ; front du tableau de bord (cartes, sélecteur de période, graphique) ; charte visuelle et composants cohérents ; vérification du contraste ; scénario de démonstration final. |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Application PaperShop fonctionnelle de bout en bout : authentification et rôles, gestion des produits/catégories, clients, commandes et lignes, mouvements de stock, profil et tableau de bord. Les données passent par PDO/SQLite avec requêtes préparées, contraintes et transactions pour les commandes. La suppression logique (`deleted_at`) masque les enregistrements des listes/recherches tout en conservant l’historique, avec une suppression définitive réservée à l’administrateur et bloquée si des données liées existent. Le tableau de bord applique les mêmes règles de visibilité et de filtres que les listes, avec validation serveur des périodes. Enfin, la charte visuelle, le responsive et le contraste (WCAG AA) ont été vérifiés, et le scénario de démonstration se déroule sans erreur.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** La configuration initiale de FlightPHP (routes, autoload, vues) ; la conception des règles de suppression logique et des données liées (catégories/produits, historique des commandes) ; la synchronisation Git entre branches (divergences, conflits, verrous `index.lock`) ; la cohérence des totaux entre tableau de bord et listes ; l’accessibilité et le contraste des couleurs.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une requête suit un chemin clair : URL → route FlightPHP → contrôleur → modèle/PDO → vue HTML. Les données d’un formulaire arrivent en POST et doivent être validées côté serveur (jeton CSRF, types, bornes, droits) avant toute écriture. L’accès à la base se fait avec PDO et des requêtes préparées ; les opérations multi-tables (commande + lignes + totaux) sont encapsulées dans des transactions. Les filtres, le tri et la pagination sont construits côté serveur et conservés dans l’URL pour retrouver le même contexte après un retour ou un rafraîchissement. Enfin, la visibilité des données dépend du rôle (administrateur, gestionnaire, utilisateur, client) et est vérifiée à chaque action.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l’enseignant :** Bonnes pratiques de migration d’une base existante (`ALTER TABLE` vs `schema.sql`) ; stratégie de branches et de pull requests à privilégier (`dev`/`main`) ; mise en place de tests automatisés et de jeux de données de démonstration ; validation avancée de l’accessibilité (contrastes, navigation clavier, lecteurs d’écran).
