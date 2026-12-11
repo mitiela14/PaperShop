@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     actif INTEGER NOT NULL DEFAULT 1,
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     date_modification DATETIME,
+    email_verifie_le DATETIME,
 
     FOREIGN KEY (role_id) REFERENCES roles(id),
 

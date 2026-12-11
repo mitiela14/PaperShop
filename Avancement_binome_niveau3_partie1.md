@@ -72,7 +72,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
+| Champ de suivi de la vérification (`email_verifie_le`) | [x] | 2026-12-11 | … |
 | Lien de vérification envoyé à l'inscription | [ ] | … | … |
 | Renvoi possible du lien | [ ] | … | … |
 | Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
