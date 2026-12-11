@@ -4,9 +4,6 @@
 !/app/log/.gitkeep
 /app/cache/*
 !/app/cache/.gitkeep
-/database.sqlite
-*.sqlite
-*.sqlite3
 .DS_Store
 /.idea/
 /.vscode/

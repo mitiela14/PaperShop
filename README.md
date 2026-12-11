@@ -56,7 +56,7 @@ Les comptes créés via `/register` reçoivent le rôle `UTILISATEUR`.
 
 ## Fonctionnalités déjà en place
 
-- Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token), vérification email (token), limitation des tentatives.
+- Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token expirant après 10 minutes et à usage unique), vérification email (token), limitation des tentatives de connexion et des demandes de réinitialisation (3 par adresse e-mail et 10 par IP sur 15 minutes).
 - Autorisation : rôles, protection des routes côté serveur, garde globale des routes authentifiées, pages 403/404.
 - Navigation : menu principal partagé, fil d’Ariane, menu adapté au rôle.
 - Catégories : liste/recherche/tri, création/modification, désactivation/suppression contrôlée.

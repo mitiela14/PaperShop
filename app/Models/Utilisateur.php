@@ -500,11 +500,13 @@ class Utilisateur extends BaseModel
         $statement->execute(['id' => $userId]);
     }
 
-    public function createPasswordResetToken(int $userId, int $ttlMinutes = 60): string
+    public function createPasswordResetToken(int $userId, int $ttlMinutes = 10): string
     {
+        $ttlMinutes = max(1, min(10, $ttlMinutes));
         $token = bin2hex(random_bytes(32));
         $hash = hash('sha256', $token);
-        $expiresAt = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
+        // SQLite compare avec datetime('now'), qui est en UTC : on stocke donc aussi en UTC.
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
 
         $this->pdo->prepare('DELETE FROM reinitialisations_mot_de_passe WHERE utilisateur_id = :id OR expire_le < datetime("now") OR utilise_le IS NOT NULL')
             ->execute(['id' => $userId]);
@@ -541,6 +543,49 @@ class Utilisateur extends BaseModel
     {
         $statement = $this->pdo->prepare("UPDATE reinitialisations_mot_de_passe SET utilise_le = datetime('now') WHERE id = :id AND utilise_le IS NULL");
         $statement->execute(['id' => $tokenId]);
+    }
+
+    public function countRecentPasswordResetRequestsByEmail(string $email, int $windowMinutes): int
+    {
+        $statement = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM demandes_reinitialisation_mot_de_passe
+            WHERE email = :email
+              AND date_demande >= datetime('now', :window)
+        ");
+        $statement->execute([
+            'email' => mb_strtolower(trim($email)),
+            'window' => '-' . max(1, $windowMinutes) . ' minutes',
+        ]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function countRecentPasswordResetRequestsByIp(string $ip, int $windowMinutes): int
+    {
+        $statement = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM demandes_reinitialisation_mot_de_passe
+            WHERE ip = :ip
+              AND date_demande >= datetime('now', :window)
+        ");
+        $statement->execute([
+            'ip' => $ip,
+            'window' => '-' . max(1, $windowMinutes) . ' minutes',
+        ]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function recordPasswordResetRequest(string $email, ?string $ip): void
+    {
+        $this->pdo->exec("DELETE FROM demandes_reinitialisation_mot_de_passe WHERE date_demande < datetime('now', '-1 day')");
+
+        $statement = $this->pdo->prepare('INSERT INTO demandes_reinitialisation_mot_de_passe (email, ip) VALUES (:email, :ip)');
+        $statement->execute([
+            'email' => mb_strtolower(trim($email)),
+            'ip' => $ip !== null && $ip !== '' ? $ip : null,
+        ]);
     }
 
     public function createEmailVerificationToken(int $userId, int $ttlHours = 48): string

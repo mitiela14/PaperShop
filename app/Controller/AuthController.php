@@ -13,6 +13,10 @@ use Throwable;
 
 class AuthController
 {
+    private const RESET_WINDOW_MINUTES = 15;
+    private const RESET_MAX_PER_EMAIL = 3;
+    private const RESET_MAX_PER_IP = 10;
+
     private Utilisateur $utilisateurs;
 
     public function __construct()
@@ -238,12 +242,23 @@ class AuthController
         }
 
         $user = $this->utilisateurs->findByEmail($email);
-        if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
-            $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 60);
-            $link = RequestUrl::baseUrl() . '/reset-password?token=' . urlencode($token);
-            error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
-            // Dev convenience: show link only in local/dev context.
-            Auth::flash('debug_link', $link);
+        $ip = $this->clientIp();
+        $limited = $this->utilisateurs->countRecentPasswordResetRequestsByEmail($email, self::RESET_WINDOW_MINUTES) >= self::RESET_MAX_PER_EMAIL
+            || ($ip !== null && $this->utilisateurs->countRecentPasswordResetRequestsByIp($ip, self::RESET_WINDOW_MINUTES) >= self::RESET_MAX_PER_IP);
+
+        if ($limited) {
+            // Même message que pour une demande acceptée : on ne révèle pas l'état du compte.
+            error_log('[PaperShop] Demande de réinitialisation limitée pour ' . $email);
+        } else {
+            $this->utilisateurs->recordPasswordResetRequest($email, $ip);
+
+            if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
+                $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 10);
+                $link = RequestUrl::baseUrl() . '/reset-password?token=' . urlencode($token);
+                error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
+                // Dev convenience: show link only in local/dev context.
+                Auth::flash('debug_link', $link);
+            }
         }
 
         Auth::flash('success', 'Si un compte correspond à cet email, un lien de réinitialisation a été envoyé.');
@@ -476,4 +491,10 @@ class AuthController
         ]);
     }
 
+    private function clientIp(): ?string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        return is_string($ip) && $ip !== '' ? $ip : null;
+    }
 }
