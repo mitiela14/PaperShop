@@ -136,11 +136,17 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 | Jeton de réinitialisation expiré | Refusé avec un message clair | Refusé : la page affiche « Le lien est invalide ou expiré » et la soumission renvoie « Ce lien de réinitialisation est invalide ou expiré. » (HTTP 200) |
 | Jeton de réinitialisation déjà utilisé | Refusé | Premier usage accepté (HTTP 303), rejeu refusé avec le message « invalide ou expiré » (HTTP 200) |
 | Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Message générique identique pour adresse connue et inconnue ; aucun jeton n'est créé pour l'adresse inconnue |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Plusieurs demandes rapprochées | Limite appliquée | 5 demandes envoyées pour la même adresse → 3 enregistrées ; les suivantes sont ignorées avec le même message générique |
+| Accès au journal avec un compte non administrateur | Refus (403) | Gestionnaire et utilisateur → HTTP 403 ; administrateur → HTTP 200 |
+| Changement de statut non autorisé par un utilisateur | Refus | Utilisateur : livraison et annulation refusées (`DomainException`) ; transition livrée → annulée refusée (`UnexpectedValueException`) ; aucune ligne d'historique ajoutée |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :**
+
+- Rechargement complet de `schema.sql` puis `seed.sql` dans une base neuve : OK.
+- `php -l` sur tous les fichiers PHP modifiés : aucune erreur de syntaxe.
+- Durée de vie du jeton mesurée à 600 secondes (10 minutes) dans la base.
+- Formulaire sans jeton CSRF valide : soumission refusée par redirection avec message d'erreur.
+- Les messages d'erreur ne distinguent pas une adresse connue, inconnue ou inactive.
 
 ---
 
