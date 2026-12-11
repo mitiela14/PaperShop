@@ -21,13 +21,13 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Tri, recherche et filtres fonctionnent côté serveur
+- [x] La suppression logique (`deleted_at`) fonctionne
+- [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** Aucun point bloquant identifié lors de la vérification du 2026-12-11 (contrôle du code et parcours de démonstration).
 
 ---
 
@@ -35,7 +35,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
+| 1 | Mot de passe oublié | Terminé | 2026-12-11 |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
 | 3 | Journal des actions sensibles | À faire | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
@@ -48,23 +48,25 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 2026-12-11 | ETU 1 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-11 | ETU 1 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 2026-12-11 | ETU 1 |
+| Page de saisie du nouveau mot de passe | [x] | 2026-12-11 | ETU 1 |
+| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-11 | ETU 1 |
+| Message identique que le compte existe ou non | [x] | 2026-12-11 | ETU 1 |
+| Limite du nombre de demandes par adresse ou par période | [x] | 2026-12-11 | ETU 1 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 10 minutes. C'est suffisant pour ouvrir l'e-mail et choisir un nouveau mot de passe, tout en réduisant fortement la durée pendant laquelle un lien intercepté reste exploitable.
+- Jeton stocké en clair ou haché, avec la raison : haché en SHA-256 en base. Le lien contient le jeton en clair, mais la base ne conserve que son empreinte : une lecture de la base ne permet donc pas de reconstituer un lien valide.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : envoi simulé. Le lien est écrit dans le journal du serveur (`error_log`) et affiché dans une zone « démo locale » sur la page ; aucun serveur SMTP n'est configuré.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé ou intercepté. Un jeton à usage unique empêche de rejouer le même lien après une première réinitialisation. Les deux règles réduisent la fenêtre d'attaque et le risque de prise de contrôle du compte.
+
+**Limitation des demandes :** 3 demandes maximum par adresse e-mail et 10 par adresse IP sur une fenêtre de 15 minutes ; au-delà, aucune nouvelle demande n'est traitée mais le message affiché reste identique pour ne pas révéler l'existence du compte.
 
 ---
 
@@ -152,7 +154,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Prerequis | Copilot | verification des prerequis | verification des implementations | aucune modification |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -166,7 +168,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-11 | ≈ 2 h | Vérification des prérequis du niveau 2 ; contrôle de l'étape « mot de passe oublié » déjà en place ; ajout de la limitation des demandes (3 par e-mail et 10 par IP sur 15 minutes) ; tests du parcours complet et du rejeu de jeton | Attente de validation avant de passer à l'étape 2 (vérification de l'adresse e-mail) | Aucun |
 
 ---
 

@@ -437,9 +437,19 @@ CREATE TABLE IF NOT EXISTS changements_email (
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
 );
 
+-- Une ligne par demande de réinitialisation (adresse + IP) afin de limiter les demandes.
+CREATE TABLE IF NOT EXISTS demandes_reinitialisation_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    ip TEXT,
+    date_demande DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le);
+CREATE INDEX IF NOT EXISTS idx_demande_reset_email ON demandes_reinitialisation_mot_de_passe(email, date_demande);
+CREATE INDEX IF NOT EXISTS idx_demande_reset_ip ON demandes_reinitialisation_mot_de_passe(ip, date_demande);
 
 -- Authentification / utilisateurs
 
