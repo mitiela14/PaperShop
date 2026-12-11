@@ -327,7 +327,7 @@ class UtilisateurAdminController
             $willBeActive ? 'reactiver' : 'desactiver',
             'utilisateur',
             $userId,
-            ['email' => $user['email'] ?? null, 'role' => $user['role_nom'] ?? null]
+            ['role' => $user['role_nom'] ?? null]
         );
 
         Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
@@ -359,7 +359,7 @@ class UtilisateurAdminController
 
         try {
             $this->utilisateurs->softDelete($userId);
-            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId, ['email' => $user['email'] ?? null]);
+            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId);
             Auth::flash('success', 'Utilisateur supprimé (suppression logique).');
         } catch (\Throwable $exception) {
             error_log($exception->__toString());

@@ -137,15 +137,37 @@ class HistoriqueAction extends BaseModel
      */
     public function log(?int $userId, string $action, string $tableConcernee, ?int $enregistrementId = null, array $details = []): void
     {
+        $safeDetails = $this->sanitizeDetails($details);
         $this->create([
             'utilisateur_id' => $userId,
             'action' => $action,
             'table_concernee' => $tableConcernee,
             'enregistrement_id' => $enregistrementId,
-            'details' => $details === [] ? null : json_encode(
-                $details,
+            'details' => $safeDetails === [] ? null : json_encode(
+                $safeDetails,
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
             ),
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     * @return array<string, mixed>
+     */
+    private function sanitizeDetails(array $details): array
+    {
+        $safeDetails = [];
+        foreach ($details as $key => $value) {
+            if (
+                \is_string($key)
+                && preg_match('/email|e[-_]?mail|password|mot[_-]?de[_-]?passe|token|secret|csrf|authorization/i', $key) === 1
+            ) {
+                continue;
+            }
+
+            $safeDetails[$key] = \is_array($value) ? $this->sanitizeDetails($value) : $value;
+        }
+
+        return $safeDetails;
     }
 }
