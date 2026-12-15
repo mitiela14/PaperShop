@@ -110,12 +110,12 @@ WHERE statut IN ('draft', 'validated')
 | Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [x] | 2026-12-15 | ETU 2 |
 | Choix de la langue (au moins deux langues pour les libellés principaux) | [x] | 2026-12-15 | ETU 2 |
 | Activation et désactivation des notifications | [x] | 2026-12-15 | ETU 2 |
-| Préférences enregistrées côté serveur | [ ] | … | … |
-| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |
+| Préférences enregistrées côté serveur | [x] | 2026-12-15 | ETU 2 |
+| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [x] | 2026-12-15 | ETU 2 |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
-…
+Tableaux associatifs de libellés français/anglais dans les vues PHP partagées (`app/views/partials/nav.php` et `app/views/dashboard/daily-orders.php`). Cette solution légère convient au périmètre actuel sans ajouter de dépendance de traduction ; le français reste la langue par défaut.
 
 ---
 
