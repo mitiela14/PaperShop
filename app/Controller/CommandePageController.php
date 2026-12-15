@@ -147,19 +147,36 @@ class CommandePageController
             if ($clientId === null || $pointVenteId === null) {
                 throw new InvalidArgumentException('Sélectionnez un client et un point de vente.');
             }
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/\A[a-f0-9]{64}\z/', $idempotencyKey) !== 1) {
+                throw new InvalidArgumentException('La clé de création de commande est invalide. Rechargez le formulaire.');
+            }
 
             $orderId = $this->commandes->createOrder(
                 $clientId,
                 $pointVenteId,
                 $this->extractLines($data),
-                (int) Auth::id()
+                (int) Auth::id(),
+                $idempotencyKey
             );
+            if ($this->expectsJson()) {
+                \Flight::json(['redirect' => '/commandes/' . $orderId], 201);
+                return;
+            }
             Auth::flash('success', 'La commande a été créée en brouillon.');
             \Flight::redirect('/commandes/' . $orderId);
         } catch (InvalidArgumentException $exception) {
+            if ($this->expectsJson()) {
+                \Flight::json(['error' => $exception->getMessage()], 422);
+                return;
+            }
             $this->renderForm(null, $data, ['global' => $exception->getMessage()]);
         } catch (PDOException $exception) {
             error_log($exception->__toString());
+            if ($this->expectsJson()) {
+                \Flight::json(['error' => 'Impossible de confirmer la création. Réessayez avec le même formulaire.'], 500);
+                return;
+            }
             $this->renderForm(null, $data, ['global' => 'Impossible de créer la commande pour le moment.']);
         }
     }
@@ -277,6 +294,10 @@ class CommandePageController
      */
     private function renderForm(?array $order, array $data, array $errors): void
     {
+        if ($order === null && empty($data['idempotency_key'])) {
+            $data['idempotency_key'] = bin2hex(random_bytes(32));
+        }
+
         $flashError = Auth::flash('error');
         if ($flashError !== null && !isset($errors['global'])) {
             $errors['global'] = $flashError;
@@ -298,6 +319,11 @@ class CommandePageController
                 ? '/commandes/nouvelle'
                 : '/commandes/' . (int) $order['id'] . '/lignes',
         ]);
+    }
+
+    private function expectsJson(): bool
+    {
+        return strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
     }
 
     /**

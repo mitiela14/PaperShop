@@ -39,7 +39,7 @@
 | 1 | Corbeille et restauration | Terminé | 2026-05-15 |
 | 2 | Alertes du tableau de bord | À faire | … |
 | 3 | Préférences de l'utilisateur | À faire | … |
-| 4 | Gestion de la perte de connexion | À faire | … |
+| 4 | Gestion de la perte de connexion | Terminé | 2026-05-15 |
 | 5 | Contrôle qualité final | À faire | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
 
@@ -123,19 +123,19 @@ Tableaux associatifs de libellés français/anglais dans les vues PHP partagées
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Message clair lorsqu'une requête échoue faute de réseau | [ ] | … | … |
-| Saisie du formulaire conservée après l'échec | [ ] | … | … |
-| Bouton pour réessayer | [ ] | … | … |
-| Détection de l'état en ligne ou hors ligne | [ ] | … | … |
-| Aucun doublon créé lorsque l'utilisateur réessaie | [ ] | … | … |
+| Message clair lorsqu'une requête échoue faute de réseau | [x] | 2026-05-15 | ETU 1 |
+| Saisie du formulaire conservée après l'échec | [x] | 2026-05-15 | ETU 1 |
+| Bouton pour réessayer | [x] | 2026-05-15 | ETU 1 |
+| Détection de l'état en ligne ou hors ligne | [x] | 2026-05-15 | ETU 1 |
+| Aucun doublon créé lorsque l'utilisateur réessaie | [x] | 2026-05-15 | ETU 1 |
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
-…
+Test manuel sur le formulaire « Nouvelle commande » (`/commandes/nouvelle`) avec les outils navigateur (onglet Réseau > Hors ligne / Online), puis vérification en coupant le serveur local. Résultat : le statut en ligne/hors ligne s’affiche, la saisie reste dans le formulaire après échec réseau, un message clair s’affiche avec le bouton « Réessayer l’envoi » ; après reconnexion, le renvoi utilise la même requête et redirige vers la commande créée sans créer de doublon.
 
 **Explication en 3 lignes : pourquoi un nouvel essai peut créer un doublon et comment l'éviter :**
 
-…
+Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la réponse alors que le serveur a déjà créé la commande. L’utilisateur pense que l’action a échoué et renvoie le même formulaire, ce qui crée une seconde commande. Pour l’éviter, le formulaire de création envoie une clé d’idempotence unique (`idempotency_key`) conservée côté client : le serveur réutilise la commande déjà créée pour cette même clé/créateur au lieu d’en insérer une nouvelle.
 
 ---
 

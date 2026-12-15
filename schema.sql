@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS commandes (
     montant_reduction DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     montant_net DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     statut TEXT NOT NULL DEFAULT 'draft',
+    idempotency_key TEXT,
 
     FOREIGN KEY (client_id) REFERENCES utilisateurs(id),
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
@@ -407,6 +408,8 @@ ON commandes(date_commande);
 
 CREATE INDEX IF NOT EXISTS idx_commandes_statut
 ON commandes(statut);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_commandes_idempotency_key
+ON commandes(idempotency_key);
 
 CREATE INDEX IF NOT EXISTS idx_historique_statuts_commande
 ON historique_statuts_commandes(commande_id, date_changement);

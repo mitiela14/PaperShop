@@ -8,6 +8,7 @@ use DomainException;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use PDO;
+use PDOException;
 use Throwable;
 use UnexpectedValueException;
 
@@ -27,14 +28,31 @@ class Commande extends BaseModel
     /**
      * @param array<int, array<string, mixed>> $lines
      */
-    public function createOrder(int $clientId, int $pointVenteId, array $lines, int $creatorId): int
+    public function createOrder(
+        int $clientId,
+        int $pointVenteId,
+        array $lines,
+        int $creatorId,
+        ?string $idempotencyKey = null
+    ): int
     {
         if ($clientId < 1 || $pointVenteId < 1 || $creatorId < 1) {
             throw new InvalidArgumentException('Le client, le point de vente et le créateur sont obligatoires.');
         }
+        if ($idempotencyKey !== null && preg_match('/\A[a-f0-9]{64}\z/', $idempotencyKey) !== 1) {
+            throw new InvalidArgumentException('La clé de création de commande est invalide.');
+        }
 
         $this->pdo->beginTransaction();
         try {
+            if ($idempotencyKey !== null) {
+                $existingOrderId = $this->findOrderIdByIdempotencyKey($idempotencyKey, $creatorId);
+                if ($existingOrderId !== null) {
+                    $this->pdo->commit();
+                    return $existingOrderId;
+                }
+            }
+
             $this->assertActiveClient($clientId);
             $this->assertActivePointVente($pointVenteId);
             $normalizedLines = $this->normalizeLines($lines, []);
@@ -49,6 +67,7 @@ class Commande extends BaseModel
                 'montant_reduction' => '0.00',
                 'montant_net' => '0.00',
                 'statut' => 'draft',
+                'idempotency_key' => $idempotencyKey,
             ]);
 
             $this->insertLines($orderId, $normalizedLines);
@@ -60,8 +79,25 @@ class Commande extends BaseModel
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            if ($idempotencyKey !== null && $exception instanceof PDOException) {
+                $existingOrderId = $this->findOrderIdByIdempotencyKey($idempotencyKey, $creatorId);
+                if ($existingOrderId !== null) {
+                    return $existingOrderId;
+                }
+            }
             throw $exception;
         }
+    }
+
+    private function findOrderIdByIdempotencyKey(string $idempotencyKey, int $creatorId): ?int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id FROM commandes WHERE idempotency_key = :key AND utilisateur_id = :creator_id'
+        );
+        $statement->execute(['key' => $idempotencyKey, 'creator_id' => $creatorId]);
+        $orderId = $statement->fetchColumn();
+
+        return $orderId === false ? null : (int) $orderId;
     }
 
     /**
