@@ -161,7 +161,7 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration)
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Note de recherche complète, sources incluses
@@ -177,7 +177,7 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 - [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
 - [ ] Simuler une perte de connexion pendant un envoi de formulaire
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** https://github.com/mitiela14/PaperShop/commit/ffc543b2b42e1b8a74d85c781a32f9b33535d2b1
 
 ---
 
