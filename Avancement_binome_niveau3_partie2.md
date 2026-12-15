@@ -218,7 +218,9 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-05-15 | 3 h | ETU 1 : corbeille, restauration, suppression définitive, règles sur les données liées, journalisation des restaurations/suppressions et gestion hors ligne avec reprise sans doublon. | Vérifier régulièrement les protections des nouvelles routes et la lisibilité des parcours sur mobile. | Aucun blocage majeur ; il a fallu vérifier les contraintes des données liées avant la purge définitive. |
+| 2026-12-15 | 4 h | ETU 2 : alertes de stock bas et commandes en retard, liens filtrés, texte/icône, préférences de langue et notifications, persistance SQLite, puis documentation du suivi. | Préparer la démonstration finale complète et faire relire le dernier scénario sur les deux appareils. | Aucun blocage technique majeur ; l’envoi réel d’e-mail reste hors périmètre sans SMTP. |
+| 2026-12-15 | 2 h | Les deux membres : contrôle des droits, vérification des secrets, reconstruction SQLite depuis les scripts, mise à jour du README, des faiblesses connues et du jalon final. | Relire le scénario de démonstration et finaliser le bilan oral. | Aucun blocage bloquant ; les tests automatisés PHPUnit restent limités. |
 
 ---
 
@@ -226,8 +228,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | mitiela14 — corbeille complète (affichage, restauration, purge réservée à l’administrateur), règles sur les données liées, journalisation des restaurations/suppressions, gestion hors ligne du formulaire de commande, tentative de reprise et prévention des doublons, ainsi que vérifications de qualité Git et README. |
+| Membre 2 (ETU 2) | nyandomm6-crypto — alertes du tableau de bord (stock bas et commandes en retard), seuils propres aux produits, requêtes SQL, liens filtrés, présentation avec texte/icône, préférences utilisateur (langue et notifications), persistance côté serveur et documentation des fonctions réalisées. |
 
 ---
 
