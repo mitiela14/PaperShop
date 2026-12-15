@@ -459,6 +459,47 @@ class Utilisateur extends BaseModel
         ]);
     }
 
+    public function restore(int $userId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE utilisateurs SET deleted_at = NULL, date_modification = :date_modification WHERE id = :id AND deleted_at IS NOT NULL"
+        );
+
+        return $statement->execute([
+            'date_modification' => date('Y-m-d H:i:s'),
+            'id' => $userId,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string,mixed>>
+     */
+    public function trashed(): array
+    {
+        $statement = $this->pdo->query('
+            SELECT u.id, u.nom, u.prenom, u.email, u.actif, u.deleted_at, u.date_creation, r.nom AS role_nom
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            WHERE u.deleted_at IS NOT NULL
+            ORDER BY u.deleted_at DESC, u.id DESC
+        ');
+        return $statement->fetchAll();
+    }
+
+    public function findWithDeleted(int $id): ?array
+    {
+        $statement = $this->pdo->prepare('
+            SELECT u.*, r.nom AS role_nom
+            FROM utilisateurs u
+            INNER JOIN roles r ON r.id = u.role_id
+            WHERE u.id = :id
+            LIMIT 1
+        ');
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : $row;
+    }
+
     public function isLocked(array $user): bool
     {
         $lockedUntil = $user['locked_until'] ?? null;

@@ -128,4 +128,26 @@ class Categorie extends BaseModel
 
         return $statement->execute(['id' => $categoryId]);
     }
+
+    /**
+     * @return array<int, array<string,mixed>>
+     */
+    public function trashed(): array
+    {
+        $statement = $this->pdo->query('
+            SELECT id, nom, description, actif, deleted_at, date_creation
+            FROM categories
+            WHERE deleted_at IS NOT NULL
+            ORDER BY deleted_at DESC, id DESC
+        ');
+        return $statement->fetchAll();
+    }
+
+    public function findWithDeleted(int $id): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT * FROM categories WHERE id = :id LIMIT 1');
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : $row;
+    }
 }

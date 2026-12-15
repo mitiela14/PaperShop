@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | mitiela14 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004226 |
+| Membre 2 (nom, prénom) | nyandomm6-crypto |
+| ETU 2 (numéro étudiant du membre 2) | ETU004147 |
+| Contexte choisi (gargote, papeterie, autre) | papeterie |
+| Nom du projet | PaperShop |
+| Adresse du dépôt Git | https://github.com/mitiela14/PaperShop.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,13 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
+- [x] Les tests de sécurité de la partie 1 sont réussis
 
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
+**Points de la partie 1 encore fragiles à corriger avant de continuer :** expiration de la vérification e-mail calculée avec `date()` (heure locale) au lieu de `gmdate()` (UTC), ce qui allonge le jeton d'environ 3 heures ; envoi d'e-mails simulé via les logs (pas de SMTP réel) ; tests réalisés manuellement, sans tests automatisés (PHPUnit) ; limitation par IP basée sur `REMOTE_ADDR`, à revoir derrière un proxy.
 
 ---
 
@@ -36,7 +36,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
+| 1 | Corbeille et restauration | Terminé | 2026-05-15 |
 | 2 | Alertes du tableau de bord | À faire | … |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
@@ -49,19 +49,22 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 2026-05-15 | ETU 1 |
+| Restauration d'un élément | [x] | 2026-05-15 | ETU 1 |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 2026-05-15 | ETU 1 |
+| Restauration et suppression définitive écrites dans le journal | [x] | 2026-05-15 | ETU 1 |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 2026-05-15 | ETU 1 |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+- **Produit / catégorie :** un produit ne peut être restauré que si sa catégorie existe encore et n’est pas elle-même dans la corbeille. Sinon, la restauration est refusée avec un message demandant de restaurer d’abord la catégorie. À l’inverse, la suppression logique d’une catégorie ne supprime pas automatiquement ses produits ; les produits déjà liés restent en base (et restent visibles/masqués selon leur propre état). Cela évite de restaurer un produit « orphelin » côté métier.
+- **Catégorie / produits :** la suppression définitive d’une catégorie est refusée si elle est encore référencée par des produits (y compris des produits présents dans la corbeille), car la contrainte de clé étrangère `produits.categorie_id -> categories.id` l’interdirait. Il faut d’abord supprimer définitivement ou réaffecter ces produits.
+- **Utilisateur / commandes :** la suppression logique d’un utilisateur ne modifie pas ses commandes (elles restent liées par `utilisateur_id`) ; la restauration redonne simplement accès au compte. La suppression définitive d’un utilisateur est refusée s’il est encore référencé par des données liées (ex. commandes) grâce aux contraintes FK, et le contrôleur bloque aussi les cas dangereux (propre compte, dernier administrateur actif).
+- **Journalisation :** chaque restauration (`restaurer`) et suppression définitive (`supprimer_definitif`) est enregistrée dans `historique_actions` avec l’utilisateur connecté, la table concernée, l’identifiant et des détails non sensibles (nom/référence, hash d’e-mail pour les utilisateurs).
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non, pas de vidage automatique pour l’instant. La corbeille sert de filet de sécurité : une suppression peut être détectée tardivement (erreur, contrôle, besoin d’audit). Un délai automatique risque de supprimer définitivement des données encore utiles sans validation humaine. Si un nettoyage automatique est ajouté plus tard, il faudra un délai explicite (ex. 30/90 jours), une information claire dans l’interface, un journal des purges, et des exceptions pour les éléments encore référencés ou soumis à une obligation de conservation.
 
 ---
 
