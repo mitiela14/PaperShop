@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api\V1;
 
+use App\Api\Reponse;
 use App\Models\Commande;
 
 final class CommandeControllerV1
@@ -12,7 +13,7 @@ final class CommandeControllerV1
     {
         $commandes = (new Commande())->getAll('id', 'ASC');
 
-        \Flight::json(CommandePresenterV1::collection($commandes));
+        Reponse::ok(CommandePresenterV1::collection($commandes));
     }
 
     public static function lire(string $id): void
@@ -20,10 +21,10 @@ final class CommandeControllerV1
         $commande = (new Commande())->find((int) $id);
 
         if ($commande === null) {
-            \Flight::json(['error' => 'Commande introuvable.'], 404);
+            Reponse::erreur('Commande introuvable.', 404);
             return;
         }
 
-        \Flight::json(CommandePresenterV1::format($commande));
+        Reponse::ok(CommandePresenterV1::format($commande));
     }
 }
