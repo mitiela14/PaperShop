@@ -12,6 +12,19 @@ class Produit extends BaseModel
 {
     protected string $table = 'produits';
 
+    public function countLowStock(): int
+    {
+        $statement = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM produits
+            WHERE deleted_at IS NULL
+              AND quantite_stock <= seuil_alerte
+        ");
+        $statement->execute();
+
+        return (int) $statement->fetchColumn();
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */

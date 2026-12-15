@@ -76,6 +76,14 @@ require __DIR__ . '/../partials/breadcrumbs.php';
         <p class="muted">Le compteur « Commandes du jour » reste fixé à aujourd'hui. Le chiffre d'affaires et les commandes en attente suivent la période choisie.</p>
     </section>
     <div class="dashboard-grid">
+        <section class="dashboard-card" aria-labelledby="low-stock-heading">
+            <h2 id="low-stock-heading"><span aria-hidden="true">⚠</span> Stock bas</h2>
+            <p class="muted">Produits dont le stock est inférieur ou égal à leur seuil d’alerte individuel.</p>
+            <p class="metric" aria-label="<?= (int) $lowStockCount ?> produits en stock bas"><?= (int) $lowStockCount ?></p>
+            <p>
+                <a href="/produits?stock_bas=1">Voir les produits en stock bas</a>
+            </p>
+        </section>
         <section class="dashboard-card" aria-labelledby="daily-orders-heading">
             <h1 id="daily-orders-heading">Commandes du jour</h1>
             <p class="muted">Commandes créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>, tous statuts confondus.</p>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Commande;
+use App\Models\Produit;
 use App\Support\Auth;
 use DateTimeImmutable;
 use DateInterval;
@@ -47,10 +48,12 @@ class DashboardController
     ];
 
     private Commande $commandes;
+    private Produit $produits;
 
     public function __construct()
     {
         $this->commandes = new Commande();
+        $this->produits = new Produit();
     }
 
     public function index(): void
@@ -84,6 +87,7 @@ class DashboardController
         );
         $dailyRows = $this->commandes->dashboardDailySeries($userId, $role, $dateFrom, $dateTo);
         $chart = $this->buildChart($from, $to, $dailyRows);
+        $lowStockCount = $this->produits->countLowStock();
 
         \Flight::json([
             'periode' => [
@@ -97,6 +101,13 @@ class DashboardController
                 'chiffre_affaires_livre' => $todaySummary['delivered_net'],
             ],
             'periode_stats' => $summary,
+            'alertes' => [
+                'stock_bas' => [
+                    'nombre' => $lowStockCount,
+                    'seuil' => 'propre_a_chaque_produit',
+                    'lien' => '/produits?stock_bas=1',
+                ],
+            ],
             'graphique' => $chart,
             'erreurs' => $errors,
         ]);
@@ -154,6 +165,7 @@ class DashboardController
         );
         $chart = $this->buildChart($from, $to, $dailyRows);
         $chartMaxRevenue = max(array_column($chart['buckets'], 'revenue'));
+        $lowStockCount = $this->produits->countLowStock();
 
         \Flight::render('dashboard/daily-orders.php', [
             'ordersCount' => $todaySummary['orders_count'],
@@ -164,6 +176,7 @@ class DashboardController
             'periodLabel' => $this->formatPeriodLabel($from, $to),
             'chart' => $chart,
             'chartMaxRevenue' => $chartMaxRevenue,
+            'lowStockCount' => $lowStockCount,
             'dateFrom' => $period === 'personnalise' ? $dateFrom : '',
             'dateTo' => $period === 'personnalise' ? $dateTo : '',
             'errors' => $errors,
