@@ -9,6 +9,7 @@ use App\Controller\CommandeController;
 use App\Controller\DashboardController;
 use App\Controller\HomeController;
 use App\Controller\JournalController;
+use App\Controller\CorbeilleController;
 use App\Controller\ProduitController;
 use App\Controller\StockController;
 use App\Controller\UtilisateurAdminController;
@@ -56,6 +57,10 @@ $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::c
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);
 $router->post('/admin/utilisateurs/@id/supprimer', [UtilisateurAdminController::class, 'delete']);
 $router->get('/admin/journal', [JournalController::class, 'index']);
+
+$router->get('/corbeille', [CorbeilleController::class, 'index']);
+$router->post('/corbeille/@type/@id/restaurer', [CorbeilleController::class, 'restore']);
+$router->post('/corbeille/@type/@id/supprimer-definitif', [CorbeilleController::class, 'forceDelete']);
 
 $router->get('/produits', [ProduitController::class, 'index']);
 $router->get('/produits/nouveau', [ProduitController::class, 'create']);

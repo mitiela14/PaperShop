@@ -203,6 +203,41 @@ class Produit extends BaseModel
         ]);
     }
 
+    public function restore(int $productId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "UPDATE produits SET deleted_at = NULL, date_modification = :date_modification WHERE id = :id AND deleted_at IS NOT NULL"
+        );
+
+        return $statement->execute([
+            'date_modification' => date('Y-m-d H:i:s'),
+            'id' => $productId,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string,mixed>>
+     */
+    public function trashed(): array
+    {
+        $statement = $this->pdo->query('
+            SELECT p.id, p.reference, p.nom, p.prix_vente, p.actif, p.deleted_at, p.date_creation, c.nom AS categorie_nom
+            FROM produits p
+            INNER JOIN categories c ON c.id = p.categorie_id
+            WHERE p.deleted_at IS NOT NULL
+            ORDER BY p.deleted_at DESC, p.id DESC
+        ');
+        return $statement->fetchAll();
+    }
+
+    public function findWithDeleted(int $id): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT * FROM produits WHERE id = :id LIMIT 1');
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : $row;
+    }
+
     /**
      * @param array<string, mixed> $data
      */
