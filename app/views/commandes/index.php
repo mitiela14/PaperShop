@@ -58,7 +58,7 @@ $statusLabels = [
     <?php if (!empty($filterError)): ?><p class="error"><?= htmlspecialchars($filterError, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
     <?php
-    $filters = ['q' => $search, 'statut' => $statusFilter, 'du' => $dateFrom, 'au' => $dateTo];
+    $filters = ['q' => $search, 'statut' => $statusFilter, 'du' => $dateFrom, 'au' => $dateTo, 'retard' => $overdueFilter ? '1' : ''];
     $sortLink = static function (string $column) use ($filters, $sort, $direction): string {
         $query = $filters;
         $query['sort'] = $column;
@@ -73,7 +73,7 @@ $statusLabels = [
         <form method="get" action="/commandes">
             <div>
                 <label for="q">Recherche</label>
-                <input id="q" name="q" type="search" placeholder="N° commande, client, produit"
+                <input id="q" name="q" type="search" data-search-debounce placeholder="N° commande, client, produit"
                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div>
@@ -94,6 +94,12 @@ $statusLabels = [
             <div>
                 <label for="au">Au</label>
                 <input id="au" name="au" type="date" value="<?= htmlspecialchars($dateTo, ENT_QUOTES, 'UTF-8') ?>">
+            </div>
+            <div>
+                <label for="retard">
+                    <input id="retard" name="retard" type="checkbox" value="1" <?= $overdueFilter ? 'checked' : '' ?>>
+                    Commandes en retard
+                </label>
             </div>
             <div>
                 <button class="btn" type="submit">Filtrer</button>
@@ -121,7 +127,7 @@ $statusLabels = [
             <tbody>
             <?php if ($commandes === []): ?>
                 <tr><td colspan="8">
-                    <?= $search === '' && $statusFilter === '' && $dateFrom === '' && $dateTo === ''
+                    <?= $search === '' && $statusFilter === '' && $dateFrom === '' && $dateTo === '' && !$overdueFilter
                         ? 'Aucune commande enregistrée pour le moment.'
                         : 'Aucune commande ne correspond à ces critères. Modifiez la recherche ou réinitialisez les filtres.' ?>
                 </td></tr>
@@ -160,5 +166,6 @@ $statusLabels = [
         <?php endif; ?>
     </nav>
 </main>
+<?php require __DIR__ . '/../partials/debounced-search.php'; ?>
 </body>
 </html>

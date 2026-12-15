@@ -77,6 +77,10 @@ class CommandeController
     public function store(): void
     {
         $this->requireApiRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR');
+        if (!$this->requireVerifiedForWrite()) {
+            return;
+        }
+
         $data = $this->requestData();
         $clientId = $this->parseId($data['client_id'] ?? null);
         $pointVenteId = $this->parseId($data['point_vente_id'] ?? null);
@@ -105,6 +109,10 @@ class CommandeController
     public function replaceLines(string $id): void
     {
         $this->requireApiRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR');
+        if (!$this->requireVerifiedForWrite()) {
+            return;
+        }
+
         $orderId = $this->parseId($id);
         $data = $this->requestData();
         if ($orderId === null || !isset($data['lignes']) || !is_array($data['lignes'])) {
@@ -131,6 +139,10 @@ class CommandeController
     public function changeStatus(string $id): void
     {
         $this->requireApiRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
+        if (!$this->requireVerifiedForWrite()) {
+            return;
+        }
+
         $orderId = $this->parseId($id);
         $status = trim((string) ($this->requestData()['statut'] ?? ''));
         if ($orderId === null || $status === '') {
@@ -157,6 +169,10 @@ class CommandeController
     public function cancel(string $id): void
     {
         $this->requireApiRole('ADMINISTRATEUR', 'GESTIONNAIRE');
+        if (!$this->requireVerifiedForWrite()) {
+            return;
+        }
+
         $orderId = $this->parseId($id);
         if ($orderId === null) {
             \Flight::json(['error' => 'Identifiant de commande invalide.'], 422);
@@ -201,6 +217,20 @@ class CommandeController
         if (!Auth::hasRole(...$roles)) {
             \Flight::jsonHalt(['error' => 'Accès refusé. Vous n’avez pas les droits nécessaires.'], 403);
         }
+    }
+
+    private function requireVerifiedForWrite(): bool
+    {
+        if (Auth::emailVerified()) {
+            return true;
+        }
+
+        \Flight::json([
+            'error' => 'Vérifiez votre adresse email avant de modifier des données.',
+            'verification_required' => true,
+        ], 403);
+
+        return false;
     }
 
     private function respondWithFailure(Throwable $exception): void

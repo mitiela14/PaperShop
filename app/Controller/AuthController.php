@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Models\HistoriqueAction;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
+use App\Support\RequestUrl;
+use PDOException;
 use Throwable;
 
 class AuthController
 {
+    private const RESET_WINDOW_MINUTES = 15;
+    private const RESET_MAX_PER_EMAIL = 3;
+    private const RESET_MAX_PER_IP = 10;
+
     private Utilisateur $utilisateurs;
+    private HistoriqueAction $historique;
 
     public function __construct()
     {
         $this->utilisateurs = new Utilisateur();
+        $this->historique = new HistoriqueAction();
     }
 
     public function showRegister(): void
@@ -48,7 +57,7 @@ class AuthController
             return;
         }
 
-        if ($this->utilisateurs->emailExists($old['email'])) {
+        if (!$this->utilisateurs->emailAvailableForChange($old['email'])) {
             $errors['global'] = "Impossible de créer le compte avec ces informations.";
             $this->renderRegister($errors, $old);
             return;
@@ -64,7 +73,7 @@ class AuthController
             ]);
 
             $verificationToken = $this->utilisateurs->createEmailVerificationToken($userId);
-            $link = $this->baseUrl() . '/verification-email?token=' . urlencode($verificationToken);
+            $link = RequestUrl::baseUrl() . '/verification-email?token=' . urlencode($verificationToken);
             error_log('[PaperShop] Lien de vérification email pour ' . $old['email'] . ' : ' . $link);
 
             Auth::flash('success', 'Inscription réussie. Vérifiez votre email pour activer votre compte (lien de démo dans les logs serveur).');
@@ -121,6 +130,7 @@ class AuthController
         $genericError = 'Identifiants invalides ou compte indisponible.';
 
         if ($user !== null && $this->utilisateurs->isLocked($user)) {
+            $this->logFailedLogin($user, 'compte_verrouille');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
@@ -130,12 +140,14 @@ class AuthController
             if ($user !== null) {
                 $this->utilisateurs->recordFailedLogin((int) $user['id'], (int) ($user['login_attempts'] ?? 0));
             }
+            $this->logFailedLogin($user, 'identifiants_invalides');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
         }
 
         if ((int) ($user['actif'] ?? 0) !== 1) {
+            $this->logFailedLogin($user, 'compte_inactif');
             $errors['global'] = $genericError;
             $this->renderLogin($errors, $old);
             return;
@@ -146,9 +158,50 @@ class AuthController
         \Flight::redirect('/');
     }
 
+    public function resendEmailVerification(): void
+    {
+        if (Auth::check()) {
+            \Flight::redirect('/');
+            return;
+        }
+
+        Csrf::requireValid();
+
+        $emailValue = \Flight::request()->data['email'] ?? null;
+        if (!\is_string($emailValue)) {
+            Auth::flash('error', 'Veuillez saisir un email valide.');
+            \Flight::redirect('/login');
+            return;
+        }
+
+        $email = trim($emailValue);
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Auth::flash('error', 'Veuillez saisir un email valide.');
+            \Flight::redirect('/login');
+            return;
+        }
+
+        $user = $this->utilisateurs->findByEmail($email);
+        if (
+            $user !== null
+            && (int) ($user['actif'] ?? 0) === 1
+            && ($user['email_verifie_le'] ?? null) === null
+        ) {
+            $token = $this->utilisateurs->createEmailVerificationToken((int) $user['id']);
+            $link = RequestUrl::baseUrl() . '/verification-email?token=' . urlencode($token);
+            error_log('[PaperShop] Lien de vérification email (renvoi) pour ' . $email . ' : ' . $link);
+        }
+
+        Auth::flash(
+            'success',
+            'Si un compte actif non vérifié correspond à cette adresse, un nouveau lien est disponible dans les logs de démonstration.'
+        );
+        \Flight::redirect('/login');
+    }
+
     public function logout(): void
     {
-        Csrf::requireValid();
+        Csrf::requireValid(true);
         Auth::logout();
         Auth::start();
         Auth::flash('success', 'Vous êtes déconnecté.');
@@ -195,12 +248,23 @@ class AuthController
         }
 
         $user = $this->utilisateurs->findByEmail($email);
-        if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
-            $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 60);
-            $link = $this->baseUrl() . '/reset-password?token=' . urlencode($token);
-            error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
-            // Dev convenience: show link only in local/dev context.
-            Auth::flash('debug_link', $link);
+        $ip = $this->clientIp();
+        $limited = $this->utilisateurs->countRecentPasswordResetRequestsByEmail($email, self::RESET_WINDOW_MINUTES) >= self::RESET_MAX_PER_EMAIL
+            || ($ip !== null && $this->utilisateurs->countRecentPasswordResetRequestsByIp($ip, self::RESET_WINDOW_MINUTES) >= self::RESET_MAX_PER_IP);
+
+        if ($limited) {
+            // Même message que pour une demande acceptée : on ne révèle pas l'état du compte.
+            error_log('[PaperShop] Demande de réinitialisation limitée pour ' . $email);
+        } else {
+            $this->utilisateurs->recordPasswordResetRequest($email, $ip);
+
+            if ($user !== null && (int) ($user['actif'] ?? 0) === 1) {
+                $token = $this->utilisateurs->createPasswordResetToken((int) $user['id'], 10);
+                $link = RequestUrl::baseUrl() . '/reset-password?token=' . urlencode($token);
+                error_log('[PaperShop] Lien de réinitialisation pour ' . $email . ' : ' . $link);
+                // Dev convenience: show link only in local/dev context.
+                Auth::flash('debug_link', $link);
+            }
         }
 
         Auth::flash('success', 'Si un compte correspond à cet email, un lien de réinitialisation a été envoyé.');
@@ -283,12 +347,69 @@ class AuthController
             return;
         }
 
-        $this->utilisateurs->markEmailVerified((int) $record['utilisateur_id']);
+        $userId = (int) $record['utilisateur_id'];
+        $this->utilisateurs->markEmailVerified($userId);
         $this->utilisateurs->consumeEmailVerificationToken((int) $record['id']);
+
+        $redirectTo = '/login';
+        $currentUser = Auth::user();
+        if ($currentUser !== null) {
+            $redirectTo = '/';
+            if ((int) ($currentUser['id'] ?? 0) === $userId) {
+                $verifiedUser = $this->utilisateurs->findWithRole($userId);
+                if ($verifiedUser !== null) {
+                    Auth::login($verifiedUser);
+                }
+            }
+        }
 
         Auth::start();
         Auth::flash('success', 'Adresse email vérifiée. Vous pouvez vous connecter.');
-        \Flight::redirect('/login');
+        \Flight::redirect($redirectTo);
+    }
+
+    public function confirmEmailChange(): void
+    {
+        $token = trim((string) (\Flight::request()->query->token ?? ''));
+        try {
+            $result = $token !== ''
+                ? $this->utilisateurs->confirmEmailChange($token)
+                : ['status' => 'invalid'];
+        } catch (PDOException $exception) {
+            error_log($exception->__toString());
+            Auth::start();
+            Auth::flash('error', 'Impossible de confirmer cette adresse pour le moment. Veuillez réessayer.');
+            \Flight::redirect(Auth::check() ? '/profil' : '/login');
+            return;
+        }
+
+        if ($result['status'] !== 'confirmed') {
+            $message = $result['status'] === 'conflict'
+                ? 'Cette adresse email a déjà été utilisée. Demandez un nouveau lien avec une autre adresse.'
+                : 'Ce lien de changement d’adresse est invalide ou expiré.';
+            Auth::start();
+            Auth::flash('error', $message);
+            \Flight::redirect(Auth::check() ? '/profil' : '/login');
+            return;
+        }
+
+        $userId = $result['utilisateur_id'];
+        $currentUser = Auth::user();
+        $redirectTo = '/login';
+        if ($currentUser !== null) {
+            $redirectTo = '/';
+            if ((int) ($currentUser['id'] ?? 0) === $userId) {
+                $updatedUser = $this->utilisateurs->findWithRole($userId);
+                if ($updatedUser !== null) {
+                    Auth::login($updatedUser);
+                    $redirectTo = '/profil';
+                }
+            }
+        }
+
+        Auth::start();
+        Auth::flash('success', 'Nouvelle adresse email confirmée et appliquée.');
+        \Flight::redirect($redirectTo);
     }
 
     /**
@@ -376,16 +497,24 @@ class AuthController
         ]);
     }
 
-    private function baseUrl(): string
+    private function clientIp(): ?string
     {
-        $request = \Flight::request();
-        $scheme = (!empty($request->scheme) ? $request->scheme : 'http');
-        $host = $request->host ?? ($_SERVER['HTTP_HOST'] ?? 'localhost:8000');
-        $base = rtrim((string) (\Flight::get('flight.base_url') ?? ''), '/');
-        if ($base === '/') {
-            $base = '';
-        }
+        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
 
-        return $scheme . '://' . $host . $base;
+        return is_string($ip) && $ip !== '' ? $ip : null;
+    }
+
+    /**
+     * @param array<string, mixed>|null $user
+     */
+    private function logFailedLogin(?array $user, string $reason): void
+    {
+        $this->historique->log(
+            $user === null ? null : (int) $user['id'],
+            'connexion_echouee',
+            'utilisateurs',
+            $user === null ? null : (int) $user['id'],
+            ['raison' => $reason]
+        );
     }
 }

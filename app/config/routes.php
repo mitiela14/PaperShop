@@ -6,28 +6,40 @@ use App\Controller\AuthController;
 use App\Controller\CategorieController;
 use App\Controller\CommandePageController;
 use App\Controller\CommandeController;
+use App\Controller\DashboardController;
 use App\Controller\HomeController;
+use App\Controller\JournalController;
+use App\Controller\CorbeilleController;
 use App\Controller\ProduitController;
 use App\Controller\StockController;
 use App\Controller\UtilisateurAdminController;
-use App\Controller\AccueilController;
 
 /** @var \flight\net\Router $router */
 
-$router->get('/', [AccueilController::class, 'index']);
+$router->get('/', [HomeController::class, 'index']);
 $router->get('/admin', [HomeController::class, 'index']);
 $router->get('/test-pdo', [HomeController::class, 'testPdo']);
+$router->get('/tableau-de-bord', [DashboardController::class, 'dailyOrders']);
+$router->get('/api/tableau-de-bord', [DashboardController::class, 'index']);
 
 $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
+$router->post('/renvoyer-verification-email', [AuthController::class, 'resendEmailVerification']);
 $router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/mot-de-passe-oublie', [AuthController::class, 'showForgotPassword']);
 $router->post('/mot-de-passe-oublie', [AuthController::class, 'forgotPassword']);
 $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
 $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 $router->get('/verification-email', [AuthController::class, 'verifyEmail']);
+$router->get('/verification-changement-email', [AuthController::class, 'confirmEmailChange']);
+
+$router->get('/profil', [\App\Controller\ProfilController::class, 'show']);
+$router->post('/profil', [\App\Controller\ProfilController::class, 'updateProfile']);
+$router->post('/profil/mot-de-passe', [\App\Controller\ProfilController::class, 'updatePassword']);
+$router->post('/profil/langue', [\App\Controller\ProfilController::class, 'updateLanguage']);
+$router->post('/profil/notifications', [\App\Controller\ProfilController::class, 'updateNotifications']);
 
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);
@@ -36,6 +48,7 @@ $router->get('/categories/@id/modifier', [CategorieController::class, 'edit']);
 $router->post('/categories/@id/modifier', [CategorieController::class, 'update']);
 $router->post('/categories/@id/etat', [CategorieController::class, 'toggleActive']);
 $router->post('/categories/@id/supprimer', [CategorieController::class, 'delete']);
+$router->post('/categories/@id/supprimer-definitif', [CategorieController::class, 'forceDelete']);
 
 $router->get('/admin/utilisateurs', [UtilisateurAdminController::class, 'index']);
 $router->get('/admin/utilisateurs/nouveau', [UtilisateurAdminController::class, 'create']);
@@ -44,6 +57,12 @@ $router->get('/admin/utilisateurs/@id', [UtilisateurAdminController::class, 'sho
 $router->get('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'edit']);
 $router->post('/admin/utilisateurs/@id/modifier', [UtilisateurAdminController::class, 'update']);
 $router->post('/admin/utilisateurs/@id/etat', [UtilisateurAdminController::class, 'toggleActive']);
+$router->post('/admin/utilisateurs/@id/supprimer', [UtilisateurAdminController::class, 'delete']);
+$router->get('/admin/journal', [JournalController::class, 'index']);
+
+$router->get('/corbeille', [CorbeilleController::class, 'index']);
+$router->post('/corbeille/@type/@id/restaurer', [CorbeilleController::class, 'restore']);
+$router->post('/corbeille/@type/@id/supprimer-definitif', [CorbeilleController::class, 'forceDelete']);
 
 $router->get('/produits', [ProduitController::class, 'index']);
 $router->get('/produits/nouveau', [ProduitController::class, 'create']);
@@ -52,6 +71,7 @@ $router->get('/produits/@id', [ProduitController::class, 'show']);
 $router->get('/produits/@id/modifier', [ProduitController::class, 'edit']);
 $router->post('/produits/@id/modifier', [ProduitController::class, 'update']);
 $router->post('/produits/@id/etat', [ProduitController::class, 'toggleActive']);
+$router->post('/produits/@id/supprimer', [ProduitController::class, 'delete']);
 
 $router->get('/mouvements-stock', [StockController::class, 'index']);
 $router->get('/mouvements-stock/nouveau', [StockController::class, 'create']);

@@ -30,6 +30,7 @@
         .muted { color: #666; }
         form { margin: 0; }
         .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 30px; }
+        .table-wrap table { min-width: 760px; }
     </style>
 </head>
 <body>
@@ -72,7 +73,7 @@
         <form method="get" action="/produits">
             <div>
                 <label for="q">Recherche</label>
-                <input id="q" name="q" type="search" placeholder="Nom, référence, catégorie"
+                <input id="q" name="q" type="search" data-search-debounce placeholder="Nom, référence, catégorie"
                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div>
@@ -107,6 +108,7 @@
         </form>
     </div>
 
+    <div class="table-wrap" role="region" aria-label="Tableau des produits" tabindex="0">
     <table>
         <thead>
         <tr>
@@ -156,6 +158,11 @@
                                         <?= (int) $product['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?>
                                     </button>
                                 </form>
+                                <form method="post" action="/produits/<?= (int) $product['id'] ?>/supprimer"
+                                      onsubmit="return confirm('Supprimer ce produit (suppression logique) ?');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="btn danger" type="submit">Supprimer</button>
+                                </form>
                             </div>
                         </td>
                     <?php endif; ?>
@@ -164,6 +171,7 @@
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
     <?php
     $pageQuery = $sortQuery;
     $pageQuery['sort'] = $sort;
@@ -183,5 +191,6 @@
     <p><a href="/">Retour à l’accueil</a></p>
 </main>
 <?php require __DIR__ . '/../partials/loading.php'; ?>
+<?php require __DIR__ . '/../partials/debounced-search.php'; ?>
 </body>
 </html>

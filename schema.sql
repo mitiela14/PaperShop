@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     actif INTEGER NOT NULL DEFAULT 1,
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     date_modification DATETIME,
+    email_verifie_le DATETIME,
 
     FOREIGN KEY (role_id) REFERENCES roles(id),
 
@@ -147,6 +148,7 @@ CREATE TABLE IF NOT EXISTS commandes (
     montant_reduction DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     montant_net DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     statut TEXT NOT NULL DEFAULT 'draft',
+    idempotency_key TEXT,
 
     FOREIGN KEY (client_id) REFERENCES utilisateurs(id),
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
@@ -176,6 +178,25 @@ CREATE TABLE IF NOT EXISTS details_commandes (
     CHECK (quantite > 0),
     CHECK (prix_unitaire >= 0),
     CHECK (sous_total >= 0)
+);
+
+-- =====================================================
+-- 9 bis. HISTORIQUE DES STATUTS DES COMMANDES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS historique_statuts_commandes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    ancien_statut TEXT NOT NULL,
+    nouveau_statut TEXT NOT NULL,
+    utilisateur_id INTEGER,
+    date_changement DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (commande_id) REFERENCES commandes(id),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
+
+    CHECK (ancien_statut IN ('draft', 'validated', 'delivered', 'cancelled')),
+    CHECK (nouveau_statut IN ('draft', 'validated', 'delivered', 'cancelled'))
 );
 
 -- =====================================================
@@ -315,6 +336,7 @@ CREATE TABLE IF NOT EXISTS promotions_commandes (
 -- 17. HISTORIQUE DES ACTIONS
 -- =====================================================
 
+-- Journal d'audit applicatif (table AuditLog dans le suivi des fonctions).
 CREATE TABLE IF NOT EXISTS historique_actions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     utilisateur_id INTEGER,
@@ -327,6 +349,24 @@ CREATE TABLE IF NOT EXISTS historique_actions (
 
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
     FOREIGN KEY (point_vente_id) REFERENCES points_vente(id)
+);
+
+-- =====================================================
+-- 17 bis. PREFERENCES UTILISATEUR
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS preferences_utilisateur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    langue TEXT NOT NULL DEFAULT 'fr',
+    notifications_actives INTEGER NOT NULL DEFAULT 1,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_modification DATETIME,
+
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+
+    CHECK (langue IN ('fr', 'en')),
+    CHECK (notifications_actives IN (0, 1))
 );
 
 -- =====================================================
@@ -368,6 +408,11 @@ ON commandes(date_commande);
 
 CREATE INDEX IF NOT EXISTS idx_commandes_statut
 ON commandes(statut);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_commandes_idempotency_key
+ON commandes(idempotency_key);
+
+CREATE INDEX IF NOT EXISTS idx_historique_statuts_commande
+ON historique_statuts_commandes(commande_id, date_changement);
 
 CREATE INDEX IF NOT EXISTS idx_details_commandes_commande
 ON details_commandes(commande_id);
@@ -396,6 +441,9 @@ ON inventaires(date_inventaire);
 CREATE INDEX IF NOT EXISTS idx_historique_actions_date
 ON historique_actions(date_action);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_preferences_utilisateur
+ON preferences_utilisateur(utilisateur_id);
+
 -- =====================================================
 -- 19. DONNEES INITIALES : ROLES
 -- =====================================================
@@ -403,10 +451,7 @@ ON historique_actions(date_action);
 
 
 -- =====================================================
--- FIN DE PAPERGEST
--- =====================================================
--- =====================================================
--- 18B. TOKENS AUTHENTIFICATION (RESET / VERIFICATION)
+-- 20. TOKENS AUTHENTIFICATION (RESET / VERIFICATION)
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
@@ -429,9 +474,42 @@ CREATE TABLE IF NOT EXISTS verifications_email (
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
 );
 
+CREATE TABLE IF NOT EXISTS changements_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    nouvel_email TEXT NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+);
+
+-- Une ligne par demande de réinitialisation (adresse + IP) afin de limiter les demandes.
+CREATE TABLE IF NOT EXISTS demandes_reinitialisation_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    ip TEXT,
+    date_demande DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id);
 CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id);
+CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le);
+CREATE INDEX IF NOT EXISTS idx_demande_reset_email ON demandes_reinitialisation_mot_de_passe(email, date_demande);
+CREATE INDEX IF NOT EXISTS idx_demande_reset_ip ON demandes_reinitialisation_mot_de_passe(ip, date_demande);
 
+-- Authentification / utilisateurs
 
-ALTER TABLE utilisateurs
-ADD COLUMN prenom TEXT;
+ALTER TABLE utilisateurs ADD COLUMN deleted_at DATETIME;
+
+-- Limitation des tentatives de connexion (étape 1)
+ALTER TABLE utilisateurs ADD COLUMN login_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE utilisateurs ADD COLUMN locked_until DATETIME;
+--
+-- Soft delete métier (étape 5)
+ALTER TABLE categories ADD COLUMN deleted_at DATETIME;
+ALTER TABLE produits ADD COLUMN deleted_at DATETIME;
+
+-- =====================================================
+-- FIN DE PAPERGEST
+-- =====================================================

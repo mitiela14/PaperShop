@@ -9,6 +9,8 @@ use App\Models\Role;
 use App\Models\Utilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
+use App\Support\RequestUrl;
+use InvalidArgumentException;
 use PDOException;
 
 class UtilisateurAdminController
@@ -127,6 +129,7 @@ class UtilisateurAdminController
         unset($user['mot_de_passe']);
         \Flight::render('admin/users/detail.php', [
             'user' => $user,
+            'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser((int) $user['id']),
         ]);
     }
 
@@ -217,9 +220,12 @@ class UtilisateurAdminController
             return;
         }
 
+        $roleChanged = (int) $user['role_id'] !== (int) $data['role_id'];
+        $oldRoleName = (string) $user['role_nom'];
+        $newRoleName = $roleChanged ? $this->roleName((int) $data['role_id']) : null;
+
         $changes = [
             'nom' => $data['nom'],
-            'email' => $data['email'],
             'telephone' => $data['telephone'] !== '' ? $data['telephone'] : null,
             'adresse' => $data['adresse'] !== '' ? $data['adresse'] : null,
             'role_id' => (int) $data['role_id'],
@@ -235,9 +241,46 @@ class UtilisateurAdminController
         }
 
         try {
-            $this->utilisateurs->update($userId, $changes);
-            Auth::flash('success', 'Le compte utilisateur a été mis à jour.');
+            $emailChanged = $data['email'] !== (string) $user['email'];
+            $pdo = $this->utilisateurs->getPdo();
+            $pdo->beginTransaction();
+            try {
+                $token = $this->utilisateurs->updateWithEmailChange(
+                    $userId,
+                    $changes,
+                    $emailChanged ? $data['email'] : null
+                );
+                if ($roleChanged) {
+                    $this->historique->log(
+                        Auth::id(),
+                        'changement_role',
+                        'utilisateur',
+                        $userId,
+                        ['ancien_role' => $oldRoleName, 'nouveau_role' => $newRoleName]
+                    );
+                }
+                $pdo->commit();
+            } catch (\Throwable $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $exception;
+            }
+
+            if ($token !== null) {
+                $link = RequestUrl::baseUrl() . '/verification-changement-email?token=' . urlencode($token);
+                error_log('[PaperShop] Lien de confirmation du changement email pour ' . $data['email'] . ' : ' . $link);
+                Auth::flash(
+                    'success',
+                    'Le compte a été mis à jour. L’adresse actuelle reste active jusqu’à la confirmation du nouveau lien (lien de démo dans les logs serveur).'
+                );
+            } else {
+                Auth::flash('success', 'Le compte utilisateur a été mis à jour.');
+            }
             \Flight::redirect('/admin/utilisateurs');
+        } catch (InvalidArgumentException $exception) {
+            $errors['email'] = $exception->getMessage();
+            $this->renderForm(array_merge($user, $data), $data, $errors);
         } catch (PDOException $exception) {
             error_log($exception->__toString());
             $errors['global'] = 'Impossible de modifier ce compte. Vérifiez les informations saisies.';
@@ -284,10 +327,45 @@ class UtilisateurAdminController
             $willBeActive ? 'reactiver' : 'desactiver',
             'utilisateur',
             $userId,
-            ['email' => $user['email'] ?? null, 'role' => $user['role_nom'] ?? null]
+            ['role' => $user['role_nom'] ?? null]
         );
 
         Auth::flash('success', $willBeActive ? 'Compte réactivé.' : 'Compte désactivé.');
+        \Flight::redirect('/admin/utilisateurs');
+    }
+
+    public function delete(string $id): void
+    {
+        $this->requireAdmin();
+        Csrf::requireValid();
+        $userId = (int) $id;
+        $user = $this->utilisateurs->findWithRole($userId);
+
+        if ($user === null) {
+            Auth::flash('error', 'Utilisateur introuvable.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+        if (Auth::id() === $userId) {
+            Auth::flash('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+        if ($user['role_nom'] === 'ADMINISTRATEUR' && $this->utilisateurs->countActiveAdministrators($userId) === 0) {
+            Auth::flash('error', 'Le dernier administrateur actif ne peut pas être supprimé.');
+            \Flight::redirect('/admin/utilisateurs');
+            return;
+        }
+
+        try {
+            $this->utilisateurs->softDelete($userId);
+            $this->historique->log(Auth::id(), 'supprimer_logique', 'utilisateur', $userId);
+            Auth::flash('success', 'Utilisateur supprimé (suppression logique).');
+        } catch (\Throwable $exception) {
+            error_log($exception->__toString());
+            Auth::flash('error', 'Suppression impossible.');
+        }
+
         \Flight::redirect('/admin/utilisateurs');
     }
 
@@ -309,6 +387,9 @@ class UtilisateurAdminController
             'errors' => $errors,
             'roles' => $this->roles->getAll('nom', 'ASC'),
             'hasPrenom' => $this->utilisateurs->supportsPrenom(),
+            'pendingEmailChange' => $user !== null
+                ? $this->utilisateurs->pendingEmailChangeForUser((int) $user['id'])
+                : null,
             'action' => $user === null
                 ? '/admin/utilisateurs/nouveau'
                 : '/admin/utilisateurs/' . (int) $user['id'] . '/modifier',
@@ -356,8 +437,8 @@ class UtilisateurAdminController
 
         if (mb_strlen($data['email']) > 150 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Veuillez saisir une adresse email valide.';
-        } elseif ($this->utilisateurs->emailExists($data['email'], $ignoreId)) {
-            $errors['email'] = 'Cette adresse email est déjà utilisée.';
+        } elseif (!$this->utilisateurs->emailAvailableForChange($data['email'], $ignoreId)) {
+            $errors['email'] = 'Cette adresse email est déjà utilisée ou en attente de confirmation.';
         }
 
         if (mb_strlen($data['telephone']) > 30) {

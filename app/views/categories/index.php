@@ -28,6 +28,7 @@
         .inactive { color: #777; }
         .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 30px; }
         .muted { color: #666; }
+        .table-wrap table { min-width: 650px; }
     </style>
 </head>
 <body>
@@ -60,7 +61,7 @@
         <form method="get" action="/categories">
             <div>
                 <label for="q">Recherche</label>
-                <input id="q" name="q" type="search" placeholder="Nom ou description"
+                <input id="q" name="q" type="search" data-search-debounce placeholder="Nom ou description"
                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div>
@@ -80,6 +81,7 @@
         </form>
     </div>
 
+    <div class="table-wrap" role="region" aria-label="Tableau des catégories" tabindex="0">
     <table>
         <thead>
         <tr>
@@ -113,11 +115,22 @@
                                 <?= \App\Support\Csrf::field() ?>
                                 <button class="secondary" type="submit"><?= (int) $categorie['actif'] === 1 ? 'Désactiver' : 'Réactiver' ?></button>
                             </form>
-                            <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer"
-                                  onsubmit="return confirm('Supprimer définitivement cette catégorie ? Cette action est irréversible.');">
-                                <?= \App\Support\Csrf::field() ?>
-                                <button class="danger" type="submit">Supprimer</button>
-                            </form>
+                            <?php if (!empty($categorie['deleted_at'])): ?>
+                                <span class="muted">Supprimée le <?= htmlspecialchars((string) $categorie['deleted_at'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php else: ?>
+                                <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer"
+                                      onsubmit="return confirm('Supprimer cette catégorie (suppression logique) ?');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="danger" type="submit">Supprimer</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (!empty($categorie['deleted_at']) && \App\Support\Auth::hasRole('ADMINISTRATEUR')): ?>
+                                <form method="post" action="/categories/<?= (int) $categorie['id'] ?>/supprimer-definitif"
+                                      onsubmit="return confirm('Supprimer DÉFINITIVEMENT cette catégorie ? Irréversible.');">
+                                    <?= \App\Support\Csrf::field() ?>
+                                    <button class="danger" type="submit">Suppr. définitive</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </td>
                     <?php endif; ?>
@@ -126,6 +139,7 @@
         <?php endif; ?>
         </tbody>
     </table>
+    </div>
     <?php
     $pageQuery = $sortQuery;
     $pageQuery['sort'] = $sort;
@@ -145,5 +159,6 @@
     <p><a href="/">Retour à l’accueil</a></p>
 </main>
 <?php require __DIR__ . '/../partials/loading.php'; ?>
+<?php require __DIR__ . '/../partials/debounced-search.php'; ?>
 </body>
 </html>

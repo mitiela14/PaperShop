@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Commande;
+use App\Models\HistoriqueStatutCommande;
 use App\Models\PointVente;
 use App\Models\Produit;
 use App\Models\Utilisateur;
@@ -23,6 +24,7 @@ class CommandePageController
     private Utilisateur $utilisateurs;
     private PointVente $pointsVente;
     private Produit $produits;
+    private HistoriqueStatutCommande $historiqueStatuts;
 
     public function __construct()
     {
@@ -30,6 +32,7 @@ class CommandePageController
         $this->utilisateurs = new Utilisateur();
         $this->pointsVente = new PointVente();
         $this->produits = new Produit();
+        $this->historiqueStatuts = new HistoriqueStatutCommande();
     }
 
     public function index(): void
@@ -41,6 +44,7 @@ class CommandePageController
         $status = trim((string) $query->statut);
         $dateFrom = trim((string) $query->du);
         $dateTo = trim((string) $query->au);
+        $overdueRaw = trim((string) $query->retard);
         $sort = trim((string) ($query->sort ?? 'date_commande'));
         $direction = strtolower(trim((string) ($query->dir ?? 'desc')));
         $pageRaw = trim((string) ($query->page ?? '1'));
@@ -51,6 +55,11 @@ class CommandePageController
             $errors[] = 'Le statut sélectionné est invalide.';
             $status = '';
         }
+        if ($overdueRaw !== '' && $overdueRaw !== '1') {
+            $errors[] = 'Le filtre de retard sélectionné est invalide.';
+            $overdueRaw = '';
+        }
+        $overdue = $overdueRaw === '1';
         $dateFrom = $this->validatedDate($dateFrom, 'date de début', $errors);
         $dateTo = $this->validatedDate($dateTo, 'date de fin', $errors);
         if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
@@ -78,7 +87,7 @@ class CommandePageController
         $userId = (int) Auth::id();
         $role = (string) Auth::role();
         $perPage = 10;
-        $total = $this->commandes->countVisible($userId, $role, $search, $status ?: null, $dateFrom, $dateTo);
+        $total = $this->commandes->countVisible($userId, $role, $search, $status ?: null, $dateFrom, $dateTo, $overdue);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $totalPages);
 
@@ -93,7 +102,8 @@ class CommandePageController
                 $dateFrom,
                 $dateTo,
                 $sort,
-                $direction
+                $direction,
+                $overdue
             ),
             'canCreate' => in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR'], true),
             'canManage' => in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true),
@@ -103,6 +113,7 @@ class CommandePageController
             'statusFilter' => $status,
             'dateFrom' => $dateFrom ?? '',
             'dateTo' => $dateTo ?? '',
+            'overdueFilter' => $overdue,
             'sort' => $sort,
             'direction' => $direction,
             'page' => $page,
@@ -136,19 +147,36 @@ class CommandePageController
             if ($clientId === null || $pointVenteId === null) {
                 throw new InvalidArgumentException('Sélectionnez un client et un point de vente.');
             }
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/\A[a-f0-9]{64}\z/', $idempotencyKey) !== 1) {
+                throw new InvalidArgumentException('La clé de création de commande est invalide. Rechargez le formulaire.');
+            }
 
             $orderId = $this->commandes->createOrder(
                 $clientId,
                 $pointVenteId,
                 $this->extractLines($data),
-                (int) Auth::id()
+                (int) Auth::id(),
+                $idempotencyKey
             );
+            if ($this->expectsJson()) {
+                \Flight::json(['redirect' => '/commandes/' . $orderId], 201);
+                return;
+            }
             Auth::flash('success', 'La commande a été créée en brouillon.');
             \Flight::redirect('/commandes/' . $orderId);
         } catch (InvalidArgumentException $exception) {
+            if ($this->expectsJson()) {
+                \Flight::json(['error' => $exception->getMessage()], 422);
+                return;
+            }
             $this->renderForm(null, $data, ['global' => $exception->getMessage()]);
         } catch (PDOException $exception) {
             error_log($exception->__toString());
+            if ($this->expectsJson()) {
+                \Flight::json(['error' => 'Impossible de confirmer la création. Réessayez avec le même formulaire.'], 500);
+                return;
+            }
             $this->renderForm(null, $data, ['global' => 'Impossible de créer la commande pour le moment.']);
         }
     }
@@ -172,6 +200,7 @@ class CommandePageController
         $isOwner = (int) ($order['utilisateur_id'] ?? 0) === (int) Auth::id();
         \Flight::render('commandes/detail.php', [
             'commande' => $order,
+            'historiqueStatuts' => $this->historiqueStatuts->findByCommande($orderId),
             'canEdit' => $order['statut'] === 'draft' && ($isManager || ($role === 'UTILISATEUR' && $isOwner)),
             'canValidate' => $order['statut'] === 'draft' && ($isManager || ($role === 'UTILISATEUR' && $isOwner)),
             'canDeliver' => $isManager && $order['statut'] === 'validated',
@@ -265,6 +294,10 @@ class CommandePageController
      */
     private function renderForm(?array $order, array $data, array $errors): void
     {
+        if ($order === null && empty($data['idempotency_key'])) {
+            $data['idempotency_key'] = bin2hex(random_bytes(32));
+        }
+
         $flashError = Auth::flash('error');
         if ($flashError !== null && !isset($errors['global'])) {
             $errors['global'] = $flashError;
@@ -286,6 +319,11 @@ class CommandePageController
                 ? '/commandes/nouvelle'
                 : '/commandes/' . (int) $order['id'] . '/lignes',
         ]);
+    }
+
+    private function expectsJson(): bool
+    {
+        return strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
     }
 
     /**

@@ -49,9 +49,19 @@ class Csrf
      * Interrompt la requête et renvoie l'utilisateur vers la page d'origine
      * (même hôte uniquement) avec un message compréhensible.
      */
-    public static function requireValid(): void
+    public static function requireValid(bool $allowUnverified = false): void
     {
         if (self::check()) {
+            if (!$allowUnverified && Auth::check() && !Auth::emailVerified()) {
+                $message = 'Votre compte est en lecture seule jusqu’à la vérification de votre adresse email. Déconnectez-vous pour demander un nouveau lien de vérification.';
+                if (is_callable([\Flight::class, 'accessDenied'])) {
+                    \Flight::accessDenied($message);
+                } else {
+                    \Flight::halt(403, $message);
+                }
+                exit;
+            }
+
             return;
         }
 

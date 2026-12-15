@@ -65,9 +65,16 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 - En développement local, le log permet de tester le flux complet sans dépendance externe.
 - La page « mot de passe oublié » peut afficher le lien de démo en local pour faciliter le test.
 
-### Pourquoi la vérification email ne bloque pas encore la connexion ?
-- Les comptes seed/existants n’ont pas tous passé le flux de vérification.
-- Le mécanisme existe (token + endpoint + colonne `email_verifie_le`), mais le blocage strict à la connexion doit être décidé avec la stratégie de migration des comptes existants.
+### Accès avant vérification de l'adresse email
+- La connexion et la consultation restent possibles, mais les actions de création, modification et suppression sont refusées jusqu'à la vérification.
+- Les comptes existants dont `email_verifie_le` est vide restent en lecture seule ; aucun compte n'est marqué vérifié automatiquement.
+- La déconnexion et le parcours de renvoi du lien restent disponibles.
+
+### Changement d'adresse email
+- Une demande depuis le profil (ou par un administrateur) conserve l'adresse actuelle et crée une demande temporaire pour la nouvelle adresse.
+- Le lien de confirmation expire après 48 heures, son token est stocké sous forme de hash et une nouvelle demande invalide le lien précédent.
+- Seule la confirmation applique la nouvelle adresse et la marque comme vérifiée. Les adresses déjà utilisées ou réservées par une demande en attente sont refusées.
+- Comme pour les autres liens de démonstration, le lien de confirmation est consigné dans les logs serveur; aucun email SMTP n'est envoyé.
 
 ## 4. Autorisation (droits d’accès)
 
@@ -117,6 +124,11 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 ### Point d’attention
 - Les vues `clients` existent, mais le module client n’est pas encore branché complètement dans les routes/contrôleur. Les liens clients ne sont donc pas exposés dans le menu principal.
 
+### Langue de l’interface
+- Le profil propose le choix entre français et anglais ; la langue est enregistrée dans `preferences_utilisateur`.
+- Les libellés principaux du menu partagé et du tableau de bord suivent cette préférence. Sans préférence existante, l’interface utilise le français.
+- Le profil permet également d’activer ou de désactiver la préférence `notifications_actives`. Le choix est enregistré par utilisateur ; l’application ne dispose pas encore d’un système de diffusion de notifications.
+
 ## 6. CRUD / fonctionnalités métier déjà en place
 
 ### Ce qui a été fait
@@ -141,8 +153,13 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
   - conservée pour les catégories seulement quand c’est pertinent ;
   - bloquée si la catégorie est liée à des produits (contrôle des données liées).
 - **Journalisation** :
-  - table `historique_actions` utilisée via `App\Models\HistoriqueAction` ;
-  - actions enregistrées : désactiver/réactiver/supprimer (selon les cas).
+  - table `historique_actions` (table AuditLog du suivi), créée dans le schéma et au démarrage pour les bases existantes ;
+  - `App\Models\HistoriqueAction` enregistre l’utilisateur, l’action, la table et l’enregistrement concernés, les détails JSON filtrés pour exclure récursivement les champs d’e-mail, de mot de passe, de jeton, de secret, CSRF et d’autorisation, ainsi que la date ;
+  - les échecs de connexion sont enregistrés pour les identifiants invalides, les comptes verrouillés et les comptes inactifs ; seuls un motif générique et l’identifiant du compte connu sont conservés, jamais le mot de passe ni l’adresse saisie ;
+  - les changements de rôle par un administrateur enregistrent les rôles précédent et nouveau, dans la même transaction que la modification du compte ;
+  - suppressions logiques de catégories, produits et utilisateurs, ainsi que la suppression définitive des catégories, sont enregistrées après l’opération ;
+  - les journaux d’activation et de suppression d’un utilisateur ne conservent pas son adresse e-mail ;
+  - l’écran `/admin/journal` est protégé par le rôle administrateur, accessible depuis sa navigation, paginé par 25 événements et filtrable par action, utilisateur (y compris les événements sans compte identifié) et période ; les détails internes ne sont pas affichés.
 - **Sécurité** :
   - contrôles de rôle côté serveur ;
   - garde globale d’authentification.

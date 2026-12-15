@@ -8,6 +8,7 @@ use DomainException;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use PDO;
+use PDOException;
 use Throwable;
 use UnexpectedValueException;
 
@@ -16,18 +17,42 @@ class Commande extends BaseModel
     protected string $table = 'commandes';
 
     private const MAX_AMOUNT_CENTS = 999999999999;
+    private const OVERDUE_DAYS = 7;
+
+    private const TRANSITION_SOURCES = [
+        'validated' => ['draft'],
+        'delivered' => ['validated'],
+        'cancelled' => ['draft', 'validated'],
+    ];
 
     /**
      * @param array<int, array<string, mixed>> $lines
      */
-    public function createOrder(int $clientId, int $pointVenteId, array $lines, int $creatorId): int
+    public function createOrder(
+        int $clientId,
+        int $pointVenteId,
+        array $lines,
+        int $creatorId,
+        ?string $idempotencyKey = null
+    ): int
     {
         if ($clientId < 1 || $pointVenteId < 1 || $creatorId < 1) {
             throw new InvalidArgumentException('Le client, le point de vente et le créateur sont obligatoires.');
         }
+        if ($idempotencyKey !== null && preg_match('/\A[a-f0-9]{64}\z/', $idempotencyKey) !== 1) {
+            throw new InvalidArgumentException('La clé de création de commande est invalide.');
+        }
 
         $this->pdo->beginTransaction();
         try {
+            if ($idempotencyKey !== null) {
+                $existingOrderId = $this->findOrderIdByIdempotencyKey($idempotencyKey, $creatorId);
+                if ($existingOrderId !== null) {
+                    $this->pdo->commit();
+                    return $existingOrderId;
+                }
+            }
+
             $this->assertActiveClient($clientId);
             $this->assertActivePointVente($pointVenteId);
             $normalizedLines = $this->normalizeLines($lines, []);
@@ -42,6 +67,7 @@ class Commande extends BaseModel
                 'montant_reduction' => '0.00',
                 'montant_net' => '0.00',
                 'statut' => 'draft',
+                'idempotency_key' => $idempotencyKey,
             ]);
 
             $this->insertLines($orderId, $normalizedLines);
@@ -53,8 +79,25 @@ class Commande extends BaseModel
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            if ($idempotencyKey !== null && $exception instanceof PDOException) {
+                $existingOrderId = $this->findOrderIdByIdempotencyKey($idempotencyKey, $creatorId);
+                if ($existingOrderId !== null) {
+                    return $existingOrderId;
+                }
+            }
             throw $exception;
         }
+    }
+
+    private function findOrderIdByIdempotencyKey(string $idempotencyKey, int $creatorId): ?int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id FROM commandes WHERE idempotency_key = :key AND utilisateur_id = :creator_id'
+        );
+        $statement->execute(['key' => $idempotencyKey, 'creator_id' => $creatorId]);
+        $orderId = $statement->fetchColumn();
+
+        return $orderId === false ? null : (int) $orderId;
     }
 
     /**
@@ -98,7 +141,7 @@ class Commande extends BaseModel
     public function changeStatus(int $orderId, string $newStatus, int $actorId, string $role): void
     {
         $newStatus = strtolower(trim($newStatus));
-        if (!in_array($newStatus, ['validated', 'delivered', 'cancelled'], true)) {
+        if (!array_key_exists($newStatus, self::TRANSITION_SOURCES)) {
             throw new InvalidArgumentException('Le statut demandé est invalide.');
         }
 
@@ -112,20 +155,17 @@ class Commande extends BaseModel
             $isManager = in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true);
             if ($newStatus === 'validated') {
                 $this->assertCanEdit($order, $actorId, $role);
-                $allowedCurrent = ['draft'];
             } elseif ($newStatus === 'delivered') {
                 if (!$isManager) {
                     throw new DomainException('Seul un gestionnaire peut livrer une commande.');
                 }
-                $allowedCurrent = ['validated'];
             } else {
                 if (!$isManager) {
                     throw new DomainException('Seul un gestionnaire peut annuler une commande.');
                 }
-                $allowedCurrent = ['draft', 'validated'];
             }
 
-            if (!in_array($order['statut'], $allowedCurrent, true)) {
+            if (!in_array($order['statut'], self::TRANSITION_SOURCES[$newStatus], true)) {
                 throw new UnexpectedValueException('Cette transition de statut n’est pas autorisée.');
             }
 
@@ -142,6 +182,13 @@ class Commande extends BaseModel
             if ($statement->rowCount() !== 1) {
                 throw new UnexpectedValueException('La commande a changé pendant la mise à jour.');
             }
+
+            (new HistoriqueStatutCommande($this->pdo))->log(
+                $orderId,
+                (string) $order['statut'],
+                $newStatus,
+                $actorId
+            );
 
             $this->pdo->commit();
         } catch (Throwable $exception) {
@@ -165,7 +212,8 @@ class Commande extends BaseModel
         ?string $dateFrom = null,
         ?string $dateTo = null,
         string $sort = 'date_commande',
-        string $direction = 'desc'
+        string $direction = 'desc',
+        bool $overdue = false
     ): array
     {
         [$where, $params] = $this->listingConditions(
@@ -174,7 +222,8 @@ class Commande extends BaseModel
             $search,
             $status,
             $dateFrom,
-            $dateTo
+            $dateTo,
+            $overdue
         );
         $params['limit'] = min(100, max(1, $limit));
         $params['offset'] = max(0, $offset);
@@ -188,7 +237,8 @@ class Commande extends BaseModel
         string $search = '',
         ?string $status = null,
         ?string $dateFrom = null,
-        ?string $dateTo = null
+        ?string $dateTo = null,
+        bool $overdue = false
     ): int {
         [$where, $params] = $this->listingConditions(
             $userId,
@@ -196,7 +246,8 @@ class Commande extends BaseModel
             $search,
             $status,
             $dateFrom,
-            $dateTo
+            $dateTo,
+            $overdue
         );
         $statement = $this->pdo->prepare('
             SELECT COUNT(*)
@@ -205,6 +256,19 @@ class Commande extends BaseModel
             ' . $where
         );
         $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function countOverdue(): int
+    {
+        $statement = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM commandes
+            WHERE statut IN ('draft', 'validated')
+              AND date(date_commande) <= date('now', :cutoff)
+        ");
+        $statement->execute(['cutoff' => '-' . self::OVERDUE_DAYS . ' days']);
 
         return (int) $statement->fetchColumn();
     }
@@ -229,6 +293,153 @@ class Commande extends BaseModel
     {
         $orders = $this->fetchOrders('WHERE c.id = :order_id', ['order_id' => $orderId], false);
         return $orders[0] ?? null;
+    }
+
+    /**
+     * Totaux d'une liste de commandes filtrée (mêmes règles que la liste web).
+     *
+     * @return array{orders_count: int, total_net: string, total_net_active: string}
+     */
+    public function visibleTotals(
+        int $userId,
+        string $role,
+        string $search = '',
+        ?string $status = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            $search,
+            $status,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT COUNT(*) AS orders_count,
+                   COALESCE(SUM(c.montant_net), 0) AS total_net,
+                   COALESCE(SUM(CASE WHEN c.statut = \'cancelled\' THEN 0 ELSE c.montant_net END), 0) AS total_net_active
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where
+        );
+        $statement->execute($params);
+        $row = $statement->fetch() ?: [];
+
+        return [
+            'orders_count' => (int) ($row['orders_count'] ?? 0),
+            'total_net' => $this->fromCents($this->aggregateToCents($row['total_net'] ?? 0)),
+            'total_net_active' => $this->fromCents($this->aggregateToCents($row['total_net_active'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Indicateurs du tableau de bord pour une période donnée.
+     *
+     * Le chiffre d'affaires comptabilise uniquement les commandes livrées.
+     * Le total net reprend, lui, toutes les commandes de la période (comme la liste).
+     *
+     * @return array{
+     *     orders_count: int,
+     *     total_net: string,
+     *     delivered_count: int,
+     *     delivered_net: string,
+     *     pending_count: int,
+     *     cancelled_count: int,
+     *     average_basket: string
+     * }
+     */
+    public function dashboardSummary(
+        int $userId,
+        string $role,
+        string $dateFrom,
+        string $dateTo
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            '',
+            null,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT COUNT(*) AS orders_count,
+                   COALESCE(SUM(c.montant_net), 0) AS total_net,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN 1 ELSE 0 END), 0) AS delivered_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN c.montant_net ELSE 0 END), 0) AS delivered_net,
+                   COALESCE(SUM(CASE WHEN c.statut IN (\'draft\', \'validated\') THEN 1 ELSE 0 END), 0) AS pending_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'cancelled\' THEN 1 ELSE 0 END), 0) AS cancelled_count
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where
+        );
+        $statement->execute($params);
+        $row = $statement->fetch() ?: [];
+
+        $deliveredCount = (int) ($row['delivered_count'] ?? 0);
+        $deliveredNetCents = $this->aggregateToCents($row['delivered_net'] ?? 0);
+        $averageCents = $deliveredCount > 0
+            ? (int) round($deliveredNetCents / $deliveredCount)
+            : 0;
+
+        return [
+            'orders_count' => (int) ($row['orders_count'] ?? 0),
+            'total_net' => $this->fromCents($this->aggregateToCents($row['total_net'] ?? 0)),
+            'delivered_count' => $deliveredCount,
+            'delivered_net' => $this->fromCents($deliveredNetCents),
+            'pending_count' => (int) ($row['pending_count'] ?? 0),
+            'cancelled_count' => (int) ($row['cancelled_count'] ?? 0),
+            'average_basket' => $this->fromCents($averageCents),
+        ];
+    }
+
+    /**
+     * Série journalière utilisée par le graphique du tableau de bord.
+     *
+     * @return array<string, array{orders: int, revenue: string, pending: int}> clé = Y-m-d
+     */
+    public function dashboardDailySeries(
+        int $userId,
+        string $role,
+        string $dateFrom,
+        string $dateTo
+    ): array {
+        [$where, $params] = $this->listingConditions(
+            $userId,
+            $role,
+            '',
+            null,
+            $dateFrom,
+            $dateTo
+        );
+
+        $statement = $this->pdo->prepare('
+            SELECT date(c.date_commande) AS jour,
+                   COUNT(*) AS orders_count,
+                   COALESCE(SUM(CASE WHEN c.statut = \'delivered\' THEN c.montant_net ELSE 0 END), 0) AS revenue_net,
+                   COALESCE(SUM(CASE WHEN c.statut IN (\'draft\', \'validated\') THEN 1 ELSE 0 END), 0) AS pending_count
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            ' . $where . '
+            GROUP BY date(c.date_commande)
+            ORDER BY jour ASC
+        ');
+        $statement->execute($params);
+
+        $series = [];
+        foreach ($statement->fetchAll() as $row) {
+            $series[(string) $row['jour']] = [
+                'orders' => (int) $row['orders_count'],
+                'revenue' => $this->fromCents($this->aggregateToCents($row['revenue_net'] ?? 0)),
+                'pending' => (int) $row['pending_count'],
+            ];
+        }
+
+        return $series;
     }
 
     /**
@@ -344,7 +555,8 @@ class Commande extends BaseModel
         string $search,
         ?string $status,
         ?string $dateFrom,
-        ?string $dateTo
+        ?string $dateTo,
+        bool $overdue = false
     ): array {
         [$where, $params] = $this->visibilityCondition($userId, $role);
         $conditions = [];
@@ -384,6 +596,10 @@ class Commande extends BaseModel
         if ($dateTo !== null) {
             $conditions[] = 'date(c.date_commande) <= :date_to';
             $params['date_to'] = $dateTo;
+        }
+        if ($overdue) {
+            $conditions[] = "c.statut IN ('draft', 'validated')";
+            $conditions[] = "date(c.date_commande) <= date('now', '-" . self::OVERDUE_DAYS . " days')";
         }
 
         if ($conditions !== []) {
@@ -548,6 +764,22 @@ class Commande extends BaseModel
             'net' => $this->fromCents($netCents),
             'id' => $orderId,
         ]);
+    }
+
+    /**
+     * Convertit un agrégat SQL (INTEGER ou REAL) en centimes sans rejeter
+     * les arrondis flottants renvoyés par SUM() sur SQLite.
+     */
+    private function aggregateToCents(mixed $amount): int
+    {
+        if (is_int($amount)) {
+            return max(0, $amount * 100);
+        }
+        if (!is_numeric((string) $amount)) {
+            return 0;
+        }
+
+        return max(0, (int) round((float) $amount * 100));
     }
 
     private function toCents(mixed $amount): int

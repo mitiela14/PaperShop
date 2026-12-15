@@ -17,6 +17,7 @@
         th, td { padding: 11px; border-bottom: 1px solid #ddd; text-align: left; }
         th { background: #e9eef3; }
         .tag { display: inline-block; padding: 5px 10px; border-radius: 16px; background: #e8eaf6; }
+        .muted { color: #666; }
         .message, .error { margin: 14px 0; padding: 11px 13px; border-radius: 5px; }
         .message { background: #e8f5e9; color: #2e7d32; }
         .error { background: #ffebee; color: #b71c1c; }
@@ -91,6 +92,34 @@ require __DIR__ . '/../partials/breadcrumbs.php';
                 <tfoot><tr><th colspan="4">Total net</th><th><?= number_format((float) $commande['montant_net'], 2, ',', ' ') ?> Ar</th></tr></tfoot>
             </table>
         </div>
+
+        <h2>Historique des statuts</h2>
+        <?php if (empty($historiqueStatuts)): ?>
+            <p class="muted">Aucun changement de statut enregistré pour cette commande.</p>
+        <?php else: ?>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Changement</th><th>Effectué par</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($historiqueStatuts as $entry): ?>
+                        <tr>
+                            <td><?= htmlspecialchars((string) $entry['date_changement'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td>
+                                <?= htmlspecialchars($statusLabels[$entry['ancien_statut']] ?? $entry['ancien_statut'], ENT_QUOTES, 'UTF-8') ?>
+                                → <?= htmlspecialchars($statusLabels[$entry['nouveau_statut']] ?? $entry['nouveau_statut'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td>
+                                <?php
+                                $auteur = trim((string) ($entry['utilisateur_prenom'] ?? '') . ' ' . (string) ($entry['utilisateur_nom'] ?? ''));
+                                echo htmlspecialchars($auteur !== '' ? $auteur : 'Système', ENT_QUOTES, 'UTF-8');
+                                ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
 
         <div class="actions">
             <a class="btn secondary" href="/commandes">Retour à la liste</a>

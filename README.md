@@ -56,14 +56,19 @@ Les comptes créés via `/register` reçoivent le rôle `UTILISATEUR`.
 
 ## Fonctionnalités déjà en place
 
-- Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token), vérification email (token), limitation des tentatives.
+- Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token expirant après 10 minutes et à usage unique), vérification email (token), limitation des tentatives de connexion et des demandes de réinitialisation (3 par adresse e-mail et 10 par IP sur 15 minutes).
 - Autorisation : rôles, protection des routes côté serveur, garde globale des routes authentifiées, pages 403/404.
 - Navigation : menu principal partagé, fil d’Ariane, menu adapté au rôle.
 - Catégories : liste/recherche/tri, création/modification, désactivation/suppression contrôlée.
 - Produits : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+- Commandes : création, lignes de commande, validation/livraison/annulation et historique chronologique des changements de statut.
+- Journal des actions sensibles : réservé aux administrateurs, avec filtres par action, utilisateur et date, et pagination.
 - Utilisateurs (admin) : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+
+## Envoi des e-mails (démonstration)
+
+Aucun serveur SMTP n'est configuré. En local, les liens de réinitialisation de mot de passe et de vérification d'adresse sont écrits dans les logs du serveur PHP (`error_log`) et un « lien de démo » est affiché directement dans la page concernée. Pour une mise en production, cet envoi simulé doit être remplacé par un transport SMTP.
 
 ## Notes
 
-- Les liens de réinitialisation/vérification sont écrits dans les logs serveur en local (pas d’envoi SMTP configuré).
 - Voir `EXPLICATIONS_REALISATIONS.md` pour le détail des choix techniques.
