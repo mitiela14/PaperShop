@@ -159,23 +159,36 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 
 ---
 
+**Sources de recherche utilisées :**
+
+- PHP : https://www.php.net/manual/fr/
+- FlightPHP : https://flightphp.com/
+- PDO SQLite : https://www.php.net/manual/fr/ref.pdo-sqlite.php
+- SQLite : https://www.sqlite.org/lang.html
+- OWASP Cross-Site Request Forgery Prevention: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+- OWASP Password Storage: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+- W3C HTML accessibility: https://www.w3.org/WAI/
+- Dépôt du projet : https://github.com/mitiela14/PaperShop
+
+---
+
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Note de recherche complète, sources incluses
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
-- [ ] Changer le statut d'une commande et consulter son historique
-- [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
-- [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
-- [ ] Simuler une perte de connexion pendant un envoi de formulaire
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
+- [x] Vérifier une adresse e-mail à l'inscription
+- [x] Changer le statut d'une commande et consulter son historique
+- [x] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
+- [x] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
+- [x] Simuler une perte de connexion pendant un envoi de formulaire
 
 **Adresse du dernier commit :** https://github.com/mitiela14/PaperShop/commit/15e0789fdbdba054575f65b8a2000de5e4e09ef5
 

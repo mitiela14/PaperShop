@@ -66,6 +66,9 @@ Ces identifiants sont uniquement des comptes de démonstration locaux. Ils ne so
 - Commandes : création, lignes de commande, validation/livraison/annulation et historique chronologique des changements de statut.
 - Journal des actions sensibles : réservé aux administrateurs, avec filtres par action, utilisateur et date, et pagination.
 - Utilisateurs (admin) : liste/recherche/filtres/tri, création/modification, activation/désactivation.
+- Tableau de bord : période configurable, graphique du chiffre d'affaires, alertes de stock bas et de commandes en retard avec liens filtrés.
+- Préférences utilisateur : langue française/anglaise et activation/désactivation des notifications, enregistrées côté serveur.
+- Corbeille : restauration des éléments supprimés logiquement et purge définitive réservée aux administrateurs.
 
 ## Envoi des e-mails (démonstration)
 
