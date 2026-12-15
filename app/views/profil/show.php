@@ -32,6 +32,8 @@ $profileErrors = $profileErrors ?? [];
 $passwordErrors = $passwordErrors ?? [];
 $profileOld = $profileOld ?? ['nom' => '', 'email' => ''];
 $language = $language ?? 'fr';
+$notificationsEnabled = $notificationsEnabled ?? true;
+$isEnglish = $language === 'en';
 ?>
 <main>
     <h1>Mon profil</h1>
@@ -55,6 +57,27 @@ $language = $language ?? 'fr';
                 </select>
             </div>
             <button class="btn" type="submit">Enregistrer / Save</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Notifications</h2>
+        <form method="post" action="/profil/notifications">
+            <?= \App\Support\Csrf::field() ?>
+            <div class="field">
+                <label for="notifications_actives">
+                    <?= $isEnglish ? 'Application notifications' : 'Notifications de l’application' ?>
+                </label>
+                <select id="notifications_actives" name="notifications_actives">
+                    <option value="1" <?= $notificationsEnabled ? 'selected' : '' ?>>
+                        <?= $isEnglish ? 'Enabled' : 'Activées' ?>
+                    </option>
+                    <option value="0" <?= !$notificationsEnabled ? 'selected' : '' ?>>
+                        <?= $isEnglish ? 'Disabled' : 'Désactivées' ?>
+                    </option>
+                </select>
+            </div>
+            <button class="btn" type="submit"><?= $isEnglish ? 'Save' : 'Enregistrer' ?></button>
         </form>
     </div>
 

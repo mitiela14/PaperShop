@@ -127,6 +127,7 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 ### Langue de l’interface
 - Le profil propose le choix entre français et anglais ; la langue est enregistrée dans `preferences_utilisateur`.
 - Les libellés principaux du menu partagé et du tableau de bord suivent cette préférence. Sans préférence existante, l’interface utilise le français.
+- Le profil permet également d’activer ou de désactiver la préférence `notifications_actives`. Le choix est enregistré par utilisateur ; l’application ne dispose pas encore d’un système de diffusion de notifications.
 
 ## 6. CRUD / fonctionnalités métier déjà en place
 

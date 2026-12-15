@@ -45,6 +45,7 @@ class ProfilController
         \Flight::render('profil/show.php', [
             'user' => $fresh,
             'language' => $this->preferences->languageForUser((int) $user['id']),
+            'notificationsEnabled' => $this->preferences->notificationsEnabledForUser((int) $user['id']),
             'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser((int) $user['id']),
             'profileErrors' => [],
             'passwordErrors' => [],
@@ -87,6 +88,8 @@ class ProfilController
         if ($errors !== []) {
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'language' => $this->preferences->languageForUser($userId),
+                'notificationsEnabled' => $this->preferences->notificationsEnabledForUser($userId),
                 'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => $errors,
                 'passwordErrors' => [],
@@ -114,6 +117,8 @@ class ProfilController
             $errors['email'] = $exception->getMessage();
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'language' => $this->preferences->languageForUser($userId),
+                'notificationsEnabled' => $this->preferences->notificationsEnabledForUser($userId),
                 'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => $errors,
                 'passwordErrors' => [],
@@ -126,6 +131,8 @@ class ProfilController
             $errors['global'] = 'Impossible de mettre à jour le profil. Veuillez réessayer.';
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'language' => $this->preferences->languageForUser($userId),
+                'notificationsEnabled' => $this->preferences->notificationsEnabledForUser($userId),
                 'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => $errors,
                 'passwordErrors' => [],
@@ -196,6 +203,8 @@ class ProfilController
         if ($errors !== []) {
             \Flight::render('profil/show.php', [
                 'user' => $fresh,
+                'language' => $this->preferences->languageForUser($userId),
+                'notificationsEnabled' => $this->preferences->notificationsEnabledForUser($userId),
                 'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser($userId),
                 'profileErrors' => [],
                 'passwordErrors' => $errors,
@@ -228,6 +237,30 @@ class ProfilController
 
         $this->preferences->saveLanguage($userId, $language);
         Auth::flash('success', $language === 'en' ? 'Language preference saved.' : 'Préférence de langue enregistrée.');
+        \Flight::redirect('/profil');
+    }
+
+    public function updateNotifications(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
+        Csrf::requireValid();
+        $userId = Auth::id();
+        $enabled = \Flight::request()->data['notifications_actives'] ?? null;
+
+        if ($userId === null || !\is_string($enabled) || !\in_array($enabled, ['0', '1'], true)) {
+            Auth::flash('error', 'Le réglage des notifications est invalide.');
+            \Flight::redirect('/profil');
+            return;
+        }
+
+        $this->preferences->saveNotificationsEnabled($userId, $enabled === '1');
+        $language = $this->preferences->languageForUser($userId);
+        Auth::flash(
+            'success',
+            $language === 'en'
+                ? 'Notification preference saved.'
+                : 'Préférence de notifications enregistrée.'
+        );
         \Flight::redirect('/profil');
     }
 
