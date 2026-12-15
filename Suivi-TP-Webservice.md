@@ -2,7 +2,7 @@
 
 **Binôme** : ETU004226(mitiela14) /ETU004147(nyandomm6-crypto)
 **Classe / promotion** : P18
-**Dépôt Git** : ………………………………………………
+**Dépôt Git** : https://github.com/mitiela14/PaperShop
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -13,7 +13,7 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | À faire | | |
+| 0 | Préparation | Fait | 30 | a1ff358 |
 | 1 | Isoler le modèle | À faire | | |
 | 2 | Première route API v1 | À faire | | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
