@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Commande;
+use App\Models\PreferenceUtilisateur;
 use App\Models\Produit;
 use App\Support\Auth;
 use DateTimeImmutable;
@@ -49,11 +50,13 @@ class DashboardController
 
     private Commande $commandes;
     private Produit $produits;
+    private PreferenceUtilisateur $preferences;
 
     public function __construct()
     {
         $this->commandes = new Commande();
         $this->produits = new Produit();
+        $this->preferences = new PreferenceUtilisateur();
     }
 
     public function index(): void
@@ -151,6 +154,7 @@ class DashboardController
 
         $userId = (int) Auth::id();
         $role = (string) Auth::role();
+        $language = $this->preferences->languageForUser($userId);
         $todaySummary = $this->commandes->dashboardSummary(
             $userId,
             $role,
@@ -169,7 +173,7 @@ class DashboardController
             $from->format('Y-m-d'),
             $to->format('Y-m-d')
         );
-        $chart = $this->buildChart($from, $to, $dailyRows);
+        $chart = $this->buildChart($from, $to, $dailyRows, $language);
         $chartMaxRevenue = max(array_column($chart['buckets'], 'revenue'));
         $lowStockCount = $this->produits->countLowStock();
         $overdueOrdersCount = $this->commandes->countOverdue();
@@ -180,11 +184,12 @@ class DashboardController
             'pendingOrdersCount' => $periodSummary['pending_count'],
             'todayLabel' => $today->format('d/m/Y'),
             'periodCode' => $period,
-            'periodLabel' => $this->formatPeriodLabel($from, $to),
+            'periodLabel' => $this->formatPeriodLabel($from, $to, $language),
             'chart' => $chart,
             'chartMaxRevenue' => $chartMaxRevenue,
             'lowStockCount' => $lowStockCount,
             'overdueOrdersCount' => $overdueOrdersCount,
+            'language' => $language,
             'dateFrom' => $period === 'personnalise' ? $dateFrom : '',
             'dateTo' => $period === 'personnalise' ? $dateTo : '',
             'errors' => $errors,
@@ -263,7 +268,12 @@ class DashboardController
      *     buckets: array<int, array{label: string, tooltip: string, revenue: float, orders: int}>
      * }
      */
-    private function buildChart(DateTimeImmutable $from, DateTimeImmutable $to, array $dailyRows): array
+    private function buildChart(
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        array $dailyRows,
+        string $language = 'fr'
+    ): array
     {
         $dayCount = (int) $from->diff($to)->days + 1;
         if ($dayCount <= 31) {
@@ -282,8 +292,8 @@ class DashboardController
             $key = $this->bucketKey($cursor, $granularity);
             if (!isset($buckets[$key])) {
                 $buckets[$key] = [
-                    'label' => $this->bucketLabel($cursor, $granularity),
-                    'tooltip' => $this->bucketTooltip($cursor, $granularity),
+                    'label' => $this->bucketLabel($cursor, $granularity, $language),
+                    'tooltip' => $this->bucketTooltip($cursor, $granularity, $language),
                     'revenue' => 0.0,
                     'orders' => 0,
                 ];
@@ -302,11 +312,17 @@ class DashboardController
 
         return [
             'granularity' => $granularity,
-            'granularityLabel' => match ($granularity) {
-                'semaine' => 'par semaine',
-                'mois' => 'par mois',
-                default => 'par jour',
-            },
+            'granularityLabel' => $language === 'en'
+                ? match ($granularity) {
+                    'semaine' => 'per week',
+                    'mois' => 'per month',
+                    default => 'per day',
+                }
+                : match ($granularity) {
+                    'semaine' => 'par semaine',
+                    'mois' => 'par mois',
+                    default => 'par jour',
+                },
             'buckets' => array_values($buckets),
         ];
     }
@@ -324,8 +340,18 @@ class DashboardController
         return $day->format('Y-m-d');
     }
 
-    private function bucketLabel(DateTimeImmutable $day, string $granularity): string
+    private function bucketLabel(DateTimeImmutable $day, string $granularity, string $language): string
     {
+        if ($language === 'en') {
+            if ($granularity === 'semaine') {
+                return 'W' . $day->format('W') . ' · ' . $day->format('M j');
+            }
+            if ($granularity === 'mois') {
+                return $day->format('M Y');
+            }
+
+            return $day->format('M j');
+        }
         if ($granularity === 'semaine') {
             return 'S' . $day->format('W') . ' · ' . $day->format('d/m');
         }
@@ -336,8 +362,18 @@ class DashboardController
         return $day->format('d/m');
     }
 
-    private function bucketTooltip(DateTimeImmutable $day, string $granularity): string
+    private function bucketTooltip(DateTimeImmutable $day, string $granularity, string $language): string
     {
+        if ($language === 'en') {
+            if ($granularity === 'semaine') {
+                return 'Week of ' . $day->format('M j, Y');
+            }
+            if ($granularity === 'mois') {
+                return $day->format('F Y');
+            }
+
+            return $day->format('F j, Y');
+        }
         if ($granularity === 'semaine') {
             return 'Semaine du ' . $day->format('d/m/Y');
         }
@@ -348,8 +384,19 @@ class DashboardController
         return $day->format('d/m/Y');
     }
 
-    private function formatPeriodLabel(DateTimeImmutable $from, DateTimeImmutable $to): string
+    private function formatPeriodLabel(
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        string $language = 'fr'
+    ): string
     {
+        if ($language === 'en') {
+            if ($from->format('Y-m-d') === $to->format('Y-m-d')) {
+                return 'on ' . $from->format('M j, Y');
+            }
+
+            return 'from ' . $from->format('M j, Y') . ' to ' . $to->format('M j, Y');
+        }
         if ($from->format('Y-m-d') === $to->format('Y-m-d')) {
             return 'le ' . $from->format('d/m/Y');
         }

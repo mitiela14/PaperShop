@@ -124,6 +124,10 @@ Ce document résume ce qui a déjà été fait dans le projet, avec les raisons 
 ### Point d’attention
 - Les vues `clients` existent, mais le module client n’est pas encore branché complètement dans les routes/contrôleur. Les liens clients ne sont donc pas exposés dans le menu principal.
 
+### Langue de l’interface
+- Le profil propose le choix entre français et anglais ; la langue est enregistrée dans `preferences_utilisateur`.
+- Les libellés principaux du menu partagé et du tableau de bord suivent cette préférence. Sans préférence existante, l’interface utilise le français.
+
 ## 6. CRUD / fonctionnalités métier déjà en place
 
 ### Ce qui a été fait

@@ -38,6 +38,7 @@ $router->get('/verification-changement-email', [AuthController::class, 'confirmE
 $router->get('/profil', [\App\Controller\ProfilController::class, 'show']);
 $router->post('/profil', [\App\Controller\ProfilController::class, 'updateProfile']);
 $router->post('/profil/mot-de-passe', [\App\Controller\ProfilController::class, 'updatePassword']);
+$router->post('/profil/langue', [\App\Controller\ProfilController::class, 'updateLanguage']);
 
 $router->get('/categories', [CategorieController::class, 'index']);
 $router->get('/categories/nouvelle', [CategorieController::class, 'create']);

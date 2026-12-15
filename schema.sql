@@ -351,6 +351,24 @@ CREATE TABLE IF NOT EXISTS historique_actions (
 );
 
 -- =====================================================
+-- 17 bis. PREFERENCES UTILISATEUR
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS preferences_utilisateur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    langue TEXT NOT NULL DEFAULT 'fr',
+    notifications_actives INTEGER NOT NULL DEFAULT 1,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_modification DATETIME,
+
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+
+    CHECK (langue IN ('fr', 'en')),
+    CHECK (notifications_actives IN (0, 1))
+);
+
+-- =====================================================
 -- 18. INDEX
 -- =====================================================
 
@@ -419,6 +437,9 @@ ON inventaires(date_inventaire);
 
 CREATE INDEX IF NOT EXISTS idx_historique_actions_date
 ON historique_actions(date_action);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_preferences_utilisateur
+ON preferences_utilisateur(utilisateur_id);
 
 -- =====================================================
 -- 19. DONNEES INITIALES : ROLES

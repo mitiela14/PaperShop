@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Models\Utilisateur;
+use App\Models\PreferenceUtilisateur;
 use App\Support\Auth;
 use App\Support\Csrf;
 use App\Support\RequestUrl;
@@ -14,10 +15,12 @@ use PDOException;
 class ProfilController
 {
     private Utilisateur $utilisateurs;
+    private PreferenceUtilisateur $preferences;
 
     public function __construct()
     {
         $this->utilisateurs = new Utilisateur();
+        $this->preferences = new PreferenceUtilisateur();
     }
 
     public function show(): void
@@ -41,6 +44,7 @@ class ProfilController
 
         \Flight::render('profil/show.php', [
             'user' => $fresh,
+            'language' => $this->preferences->languageForUser((int) $user['id']),
             'pendingEmailChange' => $this->utilisateurs->pendingEmailChangeForUser((int) $user['id']),
             'profileErrors' => [],
             'passwordErrors' => [],
@@ -49,6 +53,7 @@ class ProfilController
                 'email' => (string) ($fresh['email'] ?? ''),
             ],
             'success' => Auth::flash('success'),
+            'error' => Auth::flash('error'),
         ]);
     }
 
@@ -205,6 +210,24 @@ class ProfilController
 
         $this->utilisateurs->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
         Auth::flash('success', 'Mot de passe modifié.');
+        \Flight::redirect('/profil');
+    }
+
+    public function updateLanguage(): void
+    {
+        Auth::requireRole('ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR', 'CLIENT');
+        Csrf::requireValid();
+        $userId = Auth::id();
+        $language = \Flight::request()->data['langue'] ?? null;
+
+        if ($userId === null || !\is_string($language) || !\in_array($language, ['fr', 'en'], true)) {
+            Auth::flash('error', 'La langue sélectionnée est invalide.');
+            \Flight::redirect('/profil');
+            return;
+        }
+
+        $this->preferences->saveLanguage($userId, $language);
+        Auth::flash('success', $language === 'en' ? 'Language preference saved.' : 'Préférence de langue enregistrée.');
         \Flight::redirect('/profil');
     }
 

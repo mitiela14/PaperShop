@@ -92,6 +92,17 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS historique_statuts_commandes (
     CHECK (ancien_statut IN ('draft', 'validated', 'delivered', 'cancelled')),
     CHECK (nouveau_statut IN ('draft', 'validated', 'delivered', 'cancelled'))
 )");
+$pdo->exec("CREATE TABLE IF NOT EXISTS preferences_utilisateur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL UNIQUE,
+    langue TEXT NOT NULL DEFAULT 'fr',
+    notifications_actives INTEGER NOT NULL DEFAULT 1,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_modification DATETIME,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    CHECK (langue IN ('fr', 'en')),
+    CHECK (notifications_actives IN (0, 1))
+)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_reset_user ON reinitialisations_mot_de_passe(utilisateur_id)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_verif_user ON verifications_email(utilisateur_id)");
 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_changements_email_expiration ON changements_email(expire_le)");

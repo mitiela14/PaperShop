@@ -107,8 +107,8 @@ WHERE statut IN ('draft', 'validated')
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [ ] | … | … |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
+| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [x] | 2026-12-15 | ETU 2 |
+| Choix de la langue (au moins deux langues pour les libellés principaux) | [x] | 2026-12-15 | ETU 2 |
 | Activation et désactivation des notifications | [ ] | … | … |
 | Préférences enregistrées côté serveur | [ ] | … | … |
 | Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |

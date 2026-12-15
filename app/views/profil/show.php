@@ -31,6 +31,7 @@ require __DIR__ . '/../partials/breadcrumbs.php';
 $profileErrors = $profileErrors ?? [];
 $passwordErrors = $passwordErrors ?? [];
 $profileOld = $profileOld ?? ['nom' => '', 'email' => ''];
+$language = $language ?? 'fr';
 ?>
 <main>
     <h1>Mon profil</h1>
@@ -38,6 +39,24 @@ $profileOld = $profileOld ?? ['nom' => '', 'email' => ''];
     <?php if (!empty($success)): ?>
         <p class="message" role="status"><?= htmlspecialchars((string) $success, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
+    <?php if (!empty($error)): ?>
+        <p class="error-box" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
+
+    <div class="card">
+        <h2>Langue de l’interface / Interface language</h2>
+        <form method="post" action="/profil/langue">
+            <?= \App\Support\Csrf::field() ?>
+            <div class="field">
+                <label for="langue">Langue / Language</label>
+                <select id="langue" name="langue">
+                    <option value="fr" <?= $language === 'fr' ? 'selected' : '' ?>>Français</option>
+                    <option value="en" <?= $language === 'en' ? 'selected' : '' ?>>English</option>
+                </select>
+            </div>
+            <button class="btn" type="submit">Enregistrer / Save</button>
+        </form>
+    </div>
 
     <div class="card">
         <h2>Informations du compte</h2>
