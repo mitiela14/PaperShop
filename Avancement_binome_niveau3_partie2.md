@@ -190,7 +190,7 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 - [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
 - [x] Simuler une perte de connexion pendant un envoi de formulaire
 
-**Adresse du dernier commit :** https://github.com/mitiela14/PaperShop/commit/15e0789fdbdba054575f65b8a2000de5e4e09ef5
+**Adresse du dernier commit :** https://github.com/mitiela14/PaperShop/commit/24a454ce043e60d7220b2c76fb3a3000c3ece01d
 
 ---
 
