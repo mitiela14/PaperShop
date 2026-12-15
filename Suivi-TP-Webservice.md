@@ -2,7 +2,7 @@
 
 **Binôme** : ETU004226(mitiela14) /ETU004147(nyandomm6-crypto)
 **Classe / promotion** : L3 - S5 / P18
-**Branche de travail** : `etape-3-erreurs-json`
+**Branche de travail** : `etape-4-ecriture-api`
 **Tag de l'état initial** : `v0`
 **Dépôt Git** : https://github.com/mitiela14/PaperShop
 
@@ -18,8 +18,8 @@
 | 0 | Préparation | Fait | 30 | a1ff358 |
 | 1 | Isoler le modèle | Fait | 5 | 7abd0ef |
 | 2 | Première route API v1 | Fait | 20 | 7abd0ef |
-| 3 | Codes HTTP et erreurs JSON | Fait | 15 | — (non commité) |
-| 4 | POST, PUT, DELETE | À faire | | |
+| 3 | Codes HTTP et erreurs JSON | Fait | 15 | 47099bc |
+| 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -117,8 +117,50 @@ La classe `App\Api\Reponse` centralise `ok()` et `erreur()`. Le 404 d'une ressou
 ### Partie 4 — POST / PUT / DELETE
 
 ```
-(commandes + codes de statut obtenus)
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client_id":4,"point_vente_id":2,"montant":15000,"statut":"en_attente","date_cmd":"2026-12-15"}'
+HTTP/1.1 201 Created
+Location: /api/v1/commandes/6
+Content-Type: application/json
+
+{"id":6,"numero_commande":"CMD-20261215165551-4DE079DE72","client_id":4,"point_vente_id":2,"date_commande":"2026-12-15","montant_total":"15000","montant_reduction":"0","montant_net":"15000","statut":"draft"}
+
+$ curl -i -X PUT http://localhost:8000/api/v1/commandes/6 \
+  -H "Content-Type: application/json" \
+  -d '{"client":"4","point_vente_id":"2","montant":18000,"statut":"payee","date_cmd":"2026-12-15"}'
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":6,"numero_commande":"CMD-20261215165551-4DE079DE72","client_id":4,"point_vente_id":2,"date_commande":"2026-12-15","montant_total":"18000","montant_reduction":"0","montant_net":"18000","statut":"validated"}
+
+$ curl -i -X DELETE http://localhost:8000/api/v1/commandes/6
+HTTP/1.1 204 No Content
+(0 octet de corps)
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" -d 'pas-du-json'
+HTTP/1.1 400 Bad Request
+{"erreur":"Corps JSON invalide"}
+
+$ curl -i -X PUT http://localhost:8000/api/v1/commandes/99999 \
+  -H "Content-Type: application/json" -d '{"client_id":4,"point_vente_id":2,"montant":1}'
+HTTP/1.1 404 Not Found
+{"erreur":"Commande introuvable."}
+
+$ curl -i -X DELETE http://localhost:8000/api/v1/commandes/99999
+HTTP/1.1 404 Not Found
+{"erreur":"Commande introuvable."}
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" -d '{"client_id":4,"point_vente_id":2,"montant":1,"statut":"inconnu"}'
+HTTP/1.1 400 Bad Request
+{"erreur":"Statut invalide."}
 ```
+
+Vérification web/API partagée : après connexion admin (`POST /login` avec jeton CSRF), `GET /commandes` affiche `CMD-20261215165551-4DE079DE72` et `15 000,00` après le POST, puis `18 000,00` après le PUT, et le numéro disparaît après le DELETE. La liste API repasse à `[]`.
+
+Le format du MD est adapté au schéma réel : `client` accepte aussi un identifiant numérique, `montant` alimente `montant_total`, `date_cmd` alimente `date_commande`, et `en_attente`/`payee` sont traduits en `draft`/`validated` pour respecter le `CHECK` SQLite. Les données de test ont été retirées de `app/database/papergest.sqlite` après vérification.
 
 ### Partie 5 — Validation (400)
 
@@ -196,6 +238,8 @@ Elle renvoie `[]` (un tableau JSON vide), avec le code `200` et `Content-Type: a
 | 2 | Erreur de syntaxe `use ()` dans la closure de groupe | Closure simplifiée en `static function (): void` |
 | 3 | `Flight::json()` n'arrête pas l'exécution | `return;` conservé après `Reponse::erreur(...)` dans `lire()` |
 | 3 | Le 405 par défaut renvoyait du HTML | `Flight::map('methodNotFound', ...)` ajouté avec l'en-tête `Allow` |
+| 4 | Les statuts du MD violaient le `CHECK` SQLite | Alias `en_attente`→`draft` et `payee`→`validated` |
+| 4 | Risque de committer des données de test | `git checkout -- app/database/papergest.sqlite` après les curl |
 
 ---
 
