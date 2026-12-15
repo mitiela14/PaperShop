@@ -142,7 +142,7 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 ## Étape 5 : Contrôle qualité final
 
 - [x] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
-- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
+- [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
 - [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
 - [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
 - [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
