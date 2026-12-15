@@ -43,6 +43,7 @@ final class OrderSchema
             || strpos($orderSql, "'delivered'") === false;
 
         if (!$needsMigration) {
+            self::ensureIdempotencyKey($pdo, $columns);
             return;
         }
         if ($pdo->inTransaction()) {
@@ -64,6 +65,7 @@ final class OrderSchema
                     montant_reduction DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
                     montant_net DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
                     statut TEXT NOT NULL DEFAULT 'draft',
+                    idempotency_key TEXT,
                     FOREIGN KEY (client_id) REFERENCES utilisateurs(id),
                     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id),
                     FOREIGN KEY (point_vente_id) REFERENCES points_vente(id),
@@ -73,10 +75,12 @@ final class OrderSchema
                     CHECK (statut IN ('draft', 'validated', 'delivered', 'cancelled'))
                 )
             ");
+            $idempotencySelect = isset($columns['idempotency_key']) ? 'idempotency_key' : 'NULL';
             $pdo->exec("
                 INSERT INTO commandes_migration (
                     id, numero_commande, client_id, utilisateur_id, point_vente_id,
-                    date_commande, montant_total, montant_reduction, montant_net, statut
+                    date_commande, montant_total, montant_reduction, montant_net, statut,
+                    idempotency_key
                 )
                 SELECT
                     id, numero_commande, client_id, utilisateur_id, point_vente_id,
@@ -91,7 +95,8 @@ final class OrderSchema
                         WHEN 'ANNULEE' THEN 'cancelled'
                         WHEN 'CANCELLED' THEN 'cancelled'
                         ELSE LOWER(statut)
-                    END
+                    END,
+                    {$idempotencySelect}
                 FROM commandes
             ");
             $pdo->exec("
@@ -135,6 +140,21 @@ final class OrderSchema
             $pdo->exec('PRAGMA foreign_keys = ON');
         }
 
+        self::ensureIdempotencyKey($pdo, ['idempotency_key' => 'TEXT']);
+    }
+
+    /**
+     * @param array<string, string> $columns
+     */
+    private static function ensureIdempotencyKey(PDO $pdo, array $columns): void
+    {
+        if (!isset($columns['idempotency_key'])) {
+            $pdo->exec('ALTER TABLE commandes ADD COLUMN idempotency_key TEXT');
+        }
+        $pdo->exec(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_commandes_idempotency_key '
+            . 'ON commandes(idempotency_key)'
+        );
     }
 
     private static function createIndexes(PDO $pdo): void

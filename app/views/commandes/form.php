@@ -32,6 +32,8 @@
         .error-box, .notice { margin: 16px 0; padding: 13px 15px; border-radius: 9px; line-height: 1.5; }
         .error-box { border: 1px solid #f4c7cc; background: #fff1f2; color: #9f1d2c; }
         .notice { border: 1px solid #f4d8a8; background: #fff8e9; color: #75490a; }
+        .network-status { margin: 16px 0; padding: 13px 15px; border: 1px solid #b8d7f0; border-radius: 9px; background: #edf7ff; color: #17466b; line-height: 1.5; }
+        .network-status[hidden] { display: none; }
         @media (max-width: 680px) {
             main { margin: 22px auto; padding: 0 14px; }
             .line { grid-template-columns: minmax(0, 1fr) minmax(110px, .7fr); gap: 12px; padding: 13px; }
@@ -82,9 +84,10 @@ if ($lines === []) {
             <div class="notice">Aucun produit actif n’est disponible.</div>
         <?php endif; ?>
 
-        <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>">
+        <form method="post" action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" <?= $commande === null ? 'data-network-retry="true" data-no-loading="true"' : '' ?>>
             <?= \App\Support\Csrf::field() ?>
             <?php if ($commande === null): ?>
+                <input type="hidden" name="idempotency_key" value="<?= htmlspecialchars((string) $data['idempotency_key'], ENT_QUOTES, 'UTF-8') ?>">
                 <div class="field">
                     <label for="client_id">Client *</label>
                     <?php $selectedClient = (string) ($data['client_id'] ?? ''); ?>
@@ -164,9 +167,17 @@ if ($lines === []) {
                 </div>
             </template>
 
+            <?php if ($commande === null): ?>
+                <p id="connection-status" class="network-status" role="status" aria-live="polite"></p>
+                <div id="submission-error" class="error-box" role="alert" hidden></div>
+            <?php endif; ?>
+
             <div class="actions">
                 <button class="btn secondary" id="add-line" type="button" <?= $products === [] ? 'disabled' : '' ?>>Ajouter une ligne</button>
-                <button class="btn" type="submit" <?= $products === [] || ($commande === null && ($clients === [] || $pointsVente === [])) ? 'disabled' : '' ?>>Enregistrer la commande</button>
+                <button class="btn" id="submit-order" type="submit" <?= $products === [] || ($commande === null && ($clients === [] || $pointsVente === [])) ? 'disabled' : '' ?>>Enregistrer la commande</button>
+                <?php if ($commande === null): ?>
+                    <button class="btn secondary" id="retry-order" type="button" hidden>Réessayer l’envoi</button>
+                <?php endif; ?>
                 <a class="btn secondary" href="<?= $commande === null ? '/commandes' : '/commandes/' . (int) $commande['id'] ?>">Annuler</a>
             </div>
         </form>
@@ -201,6 +212,107 @@ if ($lines === []) {
             event.target.closest('.line').remove();
         }
     });
+
+    const form = document.querySelector('form[data-network-retry="true"]');
+    if (!form) return;
+
+    const connectionStatus = document.getElementById('connection-status');
+    const submissionError = document.getElementById('submission-error');
+    const submitButton = document.getElementById('submit-order');
+    const retryButton = document.getElementById('retry-order');
+    let requestMayHaveReachedServer = false;
+    let pendingFormData = null;
+    let sending = false;
+
+    const updateConnectionStatus = () => {
+        connectionStatus.textContent = navigator.onLine
+            ? 'Connexion réseau détectée. En cas d’échec, votre saisie restera disponible.'
+            : 'Vous êtes hors ligne. Votre saisie est conservée ; rétablissez la connexion puis réessayez.';
+    };
+
+    const lockFields = (locked) => {
+        form.querySelectorAll('input:not([type="hidden"]), select, #add-line, .remove-line')
+            .forEach((field) => { field.disabled = locked; });
+        submitButton.disabled = locked;
+    };
+
+    const showRetry = (message) => {
+        submissionError.textContent = message;
+        submissionError.hidden = false;
+        retryButton.hidden = false;
+    };
+
+    const submitOrder = async (formData) => {
+        if (sending) return;
+        if (!navigator.onLine) {
+            pendingFormData = formData;
+            requestMayHaveReachedServer = false;
+            showRetry('Aucune connexion réseau détectée. Rétablissez-la puis utilisez « Réessayer l’envoi ». Votre saisie est conservée.');
+            return;
+        }
+
+        pendingFormData = formData;
+        requestMayHaveReachedServer = true;
+        sending = true;
+        lockFields(true);
+        retryButton.disabled = true;
+        retryButton.textContent = 'Envoi en cours…';
+        submitButton.disabled = true;
+        connectionStatus.textContent = 'Envoi de la commande…';
+        submissionError.hidden = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: pendingFormData,
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            let result = {};
+            try { result = await response.json(); } catch (e) { result = {}; }
+
+            if (response.ok && result.redirect) {
+                window.location.assign(result.redirect);
+                return;
+            }
+
+            if (response.status === 422) {
+                lockFields(false);
+                requestMayHaveReachedServer = false;
+                pendingFormData = null;
+                retryButton.hidden = true;
+                submissionError.textContent = result.error || 'Le serveur a refusé la commande. Corrigez la saisie avant de la renvoyer.';
+                submissionError.hidden = false;
+                connectionStatus.textContent = 'Le serveur a refusé la commande. Corrigez la saisie avant de la renvoyer.';
+                return;
+            }
+            showRetry(result.error || 'La réponse du serveur est incomplète. Votre saisie est conservée ; réessayez avec le même formulaire.');
+        } catch (error) {
+            showRetry('La commande n’a pas pu être confirmée (connexion interrompue ou serveur inaccessible). Votre saisie est conservée ; réessayez sans recharger la page.');
+        } finally {
+            sending = false;
+            retryButton.disabled = false;
+            retryButton.textContent = 'Réessayer l’envoi';
+            if (!requestMayHaveReachedServer) submitButton.disabled = false;
+        }
+    };
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (requestMayHaveReachedServer) {
+            submitOrder(pendingFormData);
+        } else {
+            submitOrder(new FormData(form));
+        }
+    });
+
+    retryButton.addEventListener('click', () => {
+        submitOrder(requestMayHaveReachedServer ? pendingFormData : new FormData(form));
+    });
+
+    window.addEventListener('online', updateConnectionStatus);
+    window.addEventListener('offline', updateConnectionStatus);
+    updateConnectionStatus();
 })();
 </script>
 <?php require __DIR__ . '/../partials/loading.php'; ?>
