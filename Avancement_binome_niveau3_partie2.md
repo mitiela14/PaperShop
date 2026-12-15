@@ -73,7 +73,7 @@ Non, pas de vidage automatique pour l’instant. La corbeille sert de filet de s
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Alerte de stock bas, avec un seuil défini | [x] | 2026-12-15 | ETU 2 |
-| Alerte de commandes en retard | [ ] | … | … |
+| Alerte de commandes en retard | [x] | 2026-12-15 | ETU 2 |
 | Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
 | Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
 | Calcul des alertes réalisé côté base de données | [ ] | … | … |
@@ -81,17 +81,24 @@ Non, pas de vidage automatique pour l’instant. La corbeille sert de filet de s
 **Définitions retenues :**
 
 - Seuil de stock bas (valeur fixe ou propre à chaque produit) : propre à chaque produit, via `produits.seuil_alerte` (valeur saisie lors de la création/modification, minimum 0). Un produit est en alerte quand `quantite_stock <= seuil_alerte`.
-- Critère d'une commande en retard : …
+- Critère d'une commande en retard : une commande est en retard si son statut est `draft` (brouillon) ou `validated` (validée) et si sa date de création est antérieure ou égale à 7 jours. Les commandes livrées ou annulées sont exclues.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
-```sql
 ```sql
 SELECT COUNT(*)
 FROM produits
 WHERE deleted_at IS NULL
   AND quantite_stock <= seuil_alerte;
 ```
+
+**Requête SQL de l'alerte de commandes en retard :**
+
+```sql
+SELECT COUNT(*)
+FROM commandes
+WHERE statut IN ('draft', 'validated')
+  AND date(date_commande) <= date('now', '-7 days');
 ```
 
 ---

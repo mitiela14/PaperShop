@@ -84,6 +84,14 @@ require __DIR__ . '/../partials/breadcrumbs.php';
                 <a href="/produits?stock_bas=1">Voir les produits en stock bas</a>
             </p>
         </section>
+        <section class="dashboard-card" aria-labelledby="overdue-orders-heading">
+            <h2 id="overdue-orders-heading"><span aria-hidden="true">⚠</span> Commandes en retard</h2>
+            <p class="muted">Commandes brouillon ou validées depuis plus de 7 jours.</p>
+            <p class="metric" aria-label="<?= (int) $overdueOrdersCount ?> commandes en retard"><?= (int) $overdueOrdersCount ?></p>
+            <p>
+                <a href="/commandes?retard=1">Voir les commandes en retard</a>
+            </p>
+        </section>
         <section class="dashboard-card" aria-labelledby="daily-orders-heading">
             <h1 id="daily-orders-heading">Commandes du jour</h1>
             <p class="muted">Commandes créées le <?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?>, tous statuts confondus.</p>

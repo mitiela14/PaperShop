@@ -44,6 +44,7 @@ class CommandePageController
         $status = trim((string) $query->statut);
         $dateFrom = trim((string) $query->du);
         $dateTo = trim((string) $query->au);
+        $overdueRaw = trim((string) $query->retard);
         $sort = trim((string) ($query->sort ?? 'date_commande'));
         $direction = strtolower(trim((string) ($query->dir ?? 'desc')));
         $pageRaw = trim((string) ($query->page ?? '1'));
@@ -54,6 +55,11 @@ class CommandePageController
             $errors[] = 'Le statut sélectionné est invalide.';
             $status = '';
         }
+        if ($overdueRaw !== '' && $overdueRaw !== '1') {
+            $errors[] = 'Le filtre de retard sélectionné est invalide.';
+            $overdueRaw = '';
+        }
+        $overdue = $overdueRaw === '1';
         $dateFrom = $this->validatedDate($dateFrom, 'date de début', $errors);
         $dateTo = $this->validatedDate($dateTo, 'date de fin', $errors);
         if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
@@ -81,7 +87,7 @@ class CommandePageController
         $userId = (int) Auth::id();
         $role = (string) Auth::role();
         $perPage = 10;
-        $total = $this->commandes->countVisible($userId, $role, $search, $status ?: null, $dateFrom, $dateTo);
+        $total = $this->commandes->countVisible($userId, $role, $search, $status ?: null, $dateFrom, $dateTo, $overdue);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $totalPages);
 
@@ -96,7 +102,8 @@ class CommandePageController
                 $dateFrom,
                 $dateTo,
                 $sort,
-                $direction
+                $direction,
+                $overdue
             ),
             'canCreate' => in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE', 'UTILISATEUR'], true),
             'canManage' => in_array($role, ['ADMINISTRATEUR', 'GESTIONNAIRE'], true),
@@ -106,6 +113,7 @@ class CommandePageController
             'statusFilter' => $status,
             'dateFrom' => $dateFrom ?? '',
             'dateTo' => $dateTo ?? '',
+            'overdueFilter' => $overdue,
             'sort' => $sort,
             'direction' => $direction,
             'page' => $page,

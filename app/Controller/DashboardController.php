@@ -88,6 +88,7 @@ class DashboardController
         $dailyRows = $this->commandes->dashboardDailySeries($userId, $role, $dateFrom, $dateTo);
         $chart = $this->buildChart($from, $to, $dailyRows);
         $lowStockCount = $this->produits->countLowStock();
+        $overdueOrdersCount = $this->commandes->countOverdue();
 
         \Flight::json([
             'periode' => [
@@ -106,6 +107,11 @@ class DashboardController
                     'nombre' => $lowStockCount,
                     'seuil' => 'propre_a_chaque_produit',
                     'lien' => '/produits?stock_bas=1',
+                ],
+                'commandes_en_retard' => [
+                    'nombre' => $overdueOrdersCount,
+                    'critere' => 'statut_brouillon_ou_valide_depuis_plus_de_7_jours',
+                    'lien' => '/commandes?retard=1',
                 ],
             ],
             'graphique' => $chart,
@@ -166,6 +172,7 @@ class DashboardController
         $chart = $this->buildChart($from, $to, $dailyRows);
         $chartMaxRevenue = max(array_column($chart['buckets'], 'revenue'));
         $lowStockCount = $this->produits->countLowStock();
+        $overdueOrdersCount = $this->commandes->countOverdue();
 
         \Flight::render('dashboard/daily-orders.php', [
             'ordersCount' => $todaySummary['orders_count'],
@@ -177,6 +184,7 @@ class DashboardController
             'chart' => $chart,
             'chartMaxRevenue' => $chartMaxRevenue,
             'lowStockCount' => $lowStockCount,
+            'overdueOrdersCount' => $overdueOrdersCount,
             'dateFrom' => $period === 'personnalise' ? $dateFrom : '',
             'dateTo' => $period === 'personnalise' ? $dateTo : '',
             'errors' => $errors,

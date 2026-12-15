@@ -16,6 +16,7 @@ class Commande extends BaseModel
     protected string $table = 'commandes';
 
     private const MAX_AMOUNT_CENTS = 999999999999;
+    private const OVERDUE_DAYS = 7;
 
     private const TRANSITION_SOURCES = [
         'validated' => ['draft'],
@@ -175,7 +176,8 @@ class Commande extends BaseModel
         ?string $dateFrom = null,
         ?string $dateTo = null,
         string $sort = 'date_commande',
-        string $direction = 'desc'
+        string $direction = 'desc',
+        bool $overdue = false
     ): array
     {
         [$where, $params] = $this->listingConditions(
@@ -184,7 +186,8 @@ class Commande extends BaseModel
             $search,
             $status,
             $dateFrom,
-            $dateTo
+            $dateTo,
+            $overdue
         );
         $params['limit'] = min(100, max(1, $limit));
         $params['offset'] = max(0, $offset);
@@ -198,7 +201,8 @@ class Commande extends BaseModel
         string $search = '',
         ?string $status = null,
         ?string $dateFrom = null,
-        ?string $dateTo = null
+        ?string $dateTo = null,
+        bool $overdue = false
     ): int {
         [$where, $params] = $this->listingConditions(
             $userId,
@@ -206,7 +210,8 @@ class Commande extends BaseModel
             $search,
             $status,
             $dateFrom,
-            $dateTo
+            $dateTo,
+            $overdue
         );
         $statement = $this->pdo->prepare('
             SELECT COUNT(*)
@@ -215,6 +220,19 @@ class Commande extends BaseModel
             ' . $where
         );
         $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function countOverdue(): int
+    {
+        $statement = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM commandes
+            WHERE statut IN ('draft', 'validated')
+              AND date(date_commande) <= date('now', :cutoff)
+        ");
+        $statement->execute(['cutoff' => '-' . self::OVERDUE_DAYS . ' days']);
 
         return (int) $statement->fetchColumn();
     }
@@ -501,7 +519,8 @@ class Commande extends BaseModel
         string $search,
         ?string $status,
         ?string $dateFrom,
-        ?string $dateTo
+        ?string $dateTo,
+        bool $overdue = false
     ): array {
         [$where, $params] = $this->visibilityCondition($userId, $role);
         $conditions = [];
@@ -541,6 +560,10 @@ class Commande extends BaseModel
         if ($dateTo !== null) {
             $conditions[] = 'date(c.date_commande) <= :date_to';
             $params['date_to'] = $dateTo;
+        }
+        if ($overdue) {
+            $conditions[] = "c.statut IN ('draft', 'validated')";
+            $conditions[] = "date(c.date_commande) <= date('now', '-" . self::OVERDUE_DAYS . " days')";
         }
 
         if ($conditions !== []) {
