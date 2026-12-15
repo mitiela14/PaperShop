@@ -143,12 +143,19 @@ Quand la connexion coupe après l’envoi, le navigateur peut ne pas recevoir la
 
 - [x] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
 - [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
-- [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
-- [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] Base SQLite recréée de zéro à partir des scripts, sans erreur
+- [x] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
+- [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
+- [x] (Optionnel) Tests automatisés sur les parcours critiques
 
-**Faiblesses connues du projet, expliquées honnêtement :** …
+**Faiblesses connues du projet, expliquées honnêtement :**
+
+- Les liens de vérification d’adresse, de changement d’adresse et de réinitialisation du mot de passe sont simulés dans les logs ou la page de démonstration : aucun serveur SMTP réel n’est configuré.
+- Le réglage des notifications est enregistré côté serveur, mais aucun système d’envoi, de file ou de notification globale n’est encore implémenté.
+- Les traductions sont limitées aux libellés principaux du menu et du tableau de bord via des tableaux PHP : le reste de l’application reste principalement en français.
+- La persistance utilise SQLite et une base locale suivie dans le dépôt ; elle convient à une démonstration scolaire, pas à une forte charge concurrentielle ni à un déploiement multi-instance.
+- Les comptes et mots de passe du fichier de données sont uniquement des comptes de démonstration locale.
+- Il n’existe pas encore de suite PHPUnit complète ni de tests automatisés commités pour tous les parcours critiques ; une grande partie des vérifications reste manuelle ou basée sur des scripts isolés.
 
 ---
 

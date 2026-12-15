@@ -74,3 +74,13 @@ Aucun serveur SMTP n'est configuré. En local, les liens de réinitialisation de
 ## Notes
 
 - Voir `EXPLICATIONS_REALISATIONS.md` pour le détail des choix techniques.
+
+## Fonctions non terminées ou limites connues
+
+| Élément | État |
+|---|---|
+| Envoi réel des e-mails | Non implémenté : liens reset/vérification/confirmation écrits dans les logs ou affichés en démonstration |
+| Diffusion des notifications | Non implémentée : seule la préférence utilisateur `notifications_actives` est enregistrée |
+| Traduction complète | Partielle : français/anglais disponibles surtout pour le menu et le tableau de bord |
+| Suite de tests automatisés | Limitée : tests manuels et scripts SQLite isolés, pas de suite PHPUnit complète |
+| Base de données de production | SQLite local : adapté au prototype, à remplacer par une base serveur pour une charge/installation réelle |
