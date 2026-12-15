@@ -25,4 +25,6 @@
    by Dick Williams, rjw1@tyrell.net
 */
 $ds = DIRECTORY_SEPARATOR;
+require_once __DIR__ . $ds . '..' . $ds . 'vendor' . $ds . 'autoload.php';
+require __DIR__ . $ds . '..' . $ds . 'app' . $ds . 'Api' . $ds . 'routes.php';
 require(__DIR__. $ds . '..' . $ds . 'app' . $ds . 'config' . $ds . 'bootstrap.php');
