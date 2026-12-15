@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PaperShop - Connexion</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet">
   <style>
     :root {
       --lavender: #D8CBE8;
@@ -22,7 +25,9 @@
       --line: #eadff0;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -159,7 +164,9 @@
       max-width: 520px;
     }
 
-    .hero h1 span { color: #f3dce4; }
+    .hero h1 span {
+      color: #f3dce4;
+    }
 
     .hero-text {
       margin: 0;
@@ -212,7 +219,10 @@
       padding-top: 2px;
     }
 
-    .feature strong { color: #fff; font-weight: 600; }
+    .feature strong {
+      color: #fff;
+      font-weight: 600;
+    }
 
     .hero-footer {
       position: relative;
@@ -292,7 +302,9 @@
       border: 1px solid #f2d6db;
     }
 
-    .field { margin-bottom: 18px; }
+    .field {
+      margin-bottom: 18px;
+    }
 
     label {
       display: block;
@@ -302,7 +314,9 @@
       color: #3f344a;
     }
 
-    .input-wrap { position: relative; }
+    .input-wrap {
+      position: relative;
+    }
 
     .input-icon {
       position: absolute;
@@ -340,8 +354,14 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
-    input::placeholder { color: #a79bb1; }
-    input:hover { border-color: #c9b2da; }
+    input::placeholder {
+      color: #a79bb1;
+    }
+
+    input:hover {
+      border-color: #c9b2da;
+    }
+
     input:focus {
       border-color: var(--purple);
       background: #fff;
@@ -438,7 +458,9 @@
       box-shadow: 0 14px 28px rgba(124, 87, 167, 0.26);
     }
 
-    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
 
     .divider {
       display: flex;
@@ -470,7 +492,9 @@
       text-decoration: none;
     }
 
-    .signup a:hover { text-decoration: underline; }
+    .signup a:hover {
+      text-decoration: underline;
+    }
 
     .demo-note {
       margin-top: 24px;
@@ -483,7 +507,10 @@
       line-height: 1.7;
     }
 
-    .demo-note strong { color: #4a3a5a; }
+    .demo-note strong {
+      color: #4a3a5a;
+    }
+
     .demo-note code {
       background: #efe7f3;
       padding: 2px 6px;
@@ -497,20 +524,43 @@
         grid-template-columns: 1fr;
         max-width: 680px;
       }
+
       .hero {
         min-height: auto;
         padding: 38px 28px;
       }
-      .hero h1 { font-size: 40px; max-width: none; }
-      .form-panel { padding: 36px 28px; }
+
+      .hero h1 {
+        font-size: 40px;
+        max-width: none;
+      }
+
+      .form-panel {
+        padding: 36px 28px;
+      }
     }
 
     @media (max-width: 520px) {
-      body { padding: 16px; }
-      .hero { padding: 30px 22px; }
-      .hero h1 { font-size: 34px; }
-      .form-panel { padding: 28px 20px; }
-      .form-wrap h2 { font-size: 30px; }
+      body {
+        padding: 16px;
+      }
+
+      .hero {
+        padding: 30px 22px;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+      }
+
+      .form-panel {
+        padding: 28px 20px;
+      }
+
+      .form-wrap h2 {
+        font-size: 30px;
+      }
+
       .form-row {
         flex-direction: column;
         align-items: flex-start;
@@ -518,6 +568,7 @@
     }
   </style>
 </head>
+
 <body>
   <main class="page">
     <section class="hero" aria-label="Présentation PaperShop">
@@ -544,13 +595,21 @@
         <div class="features">
           <div class="feature">
             <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+              <svg viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <path d="M20 8v6" />
+                <path d="M23 11h-6" />
+              </svg>
             </div>
             <p><strong>Clients & commandes</strong><br>Retrouvez les informations importantes en quelques clics.</p>
           </div>
           <div class="feature">
             <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-5"/></svg>
+              <svg viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-5" />
+              </svg>
             </div>
             <p><strong>Accès sécurisé</strong><br>Chaque rôle dispose des droits adaptés à son travail.</p>
           </div>
@@ -587,18 +646,14 @@
             <label for="email">Adresse email</label>
             <div class="input-wrap">
               <span class="input-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+                <svg viewBox="0 0 24 24">
+                  <path d="M22 6l-10 7L2 6" />
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                </svg>
               </span>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="vous@exemple.com"
-                value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                class="<?= !empty($errors['email']) ? 'input-error' : '' ?>"
-                required
-                autocomplete="email"
-              >
+              <input type="email" id="email" name="email" placeholder="vous@exemple.com"
+                value="<?= "admin@papershop.mg" ?>" class="<?= !empty($errors['email']) ? 'input-error' : '' ?>"
+                required autocomplete="email">
             </div>
             <?php if (!empty($errors['email'])): ?>
               <div class="field-error"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></div>
@@ -609,17 +664,14 @@
             <label for="mot_de_passe">Mot de passe</label>
             <div class="input-wrap">
               <span class="input-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               </span>
-              <input
-                type="password"
-                id="mot_de_passe"
-                name="mot_de_passe"
-                placeholder="Votre mot de passe"
-                class="<?= !empty($errors['mot_de_passe']) ? 'input-error' : '' ?>"
-                required
-                autocomplete="current-password"
-              >
+              <input type="password" id="mot_de_passe" name="mot_de_passe" placeholder="Votre mot de passe"
+                class="<?= !empty($errors['mot_de_passe']) ? 'input-error' : '' ?>" required value="<?= "Admin1234!" ?>"
+                autocomplete="current-password">
             </div>
             <?php if (!empty($errors['mot_de_passe'])): ?>
               <div class="field-error"><?= htmlspecialchars($errors['mot_de_passe'], ENT_QUOTES, 'UTF-8') ?></div>
@@ -627,10 +679,6 @@
           </div>
 
           <div class="form-row">
-            <label class="remember">
-              <input type="checkbox" name="remember">
-              <span>Se souvenir de moi</span>
-            </label>
             <a class="forgot" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
           </div>
 
@@ -644,14 +692,8 @@
             <?= \App\Support\Csrf::field() ?>
             <div class="field">
               <label for="resend-email">Adresse email</label>
-              <input
-                type="email"
-                id="resend-email"
-                name="email"
-                placeholder="vous@exemple.com"
-                required
-                autocomplete="email"
-              >
+              <input type="email" id="resend-email" name="email" placeholder="vous@exemple.com" required
+                autocomplete="email">
             </div>
             <button type="submit" class="btn-primary">Renvoyer le lien</button>
           </form>
@@ -660,14 +702,10 @@
         <div class="divider">ou</div>
 
         <p class="signup">Pas encore de compte ? <a href="/register">Créer un compte</a></p>
-
-        <div class="demo-note">
-          <strong>Comptes de test :</strong><br>
-          <code>admin@papershop.mg</code> / <code>Admin1234!</code>
-        </div>
       </div>
     </section>
   </main>
-<?php require __DIR__ . '/../partials/loading.php'; ?>
+  <?php require __DIR__ . '/../partials/loading.php'; ?>
 </body>
+
 </html>
