@@ -54,6 +54,8 @@ Puis ouvrir : http://localhost:8000
 
 Les comptes créés via `/register` reçoivent le rôle `UTILISATEUR`.
 
+Ces identifiants sont uniquement des comptes de démonstration locaux. Ils ne sont pas des secrets de production : l’environnement de production doit utiliser ses propres comptes avec des mots de passe uniques.
+
 ## Fonctionnalités déjà en place
 
 - Authentification : inscription, connexion, déconnexion, mot de passe oublié/réinitialisation (token expirant après 10 minutes et à usage unique), vérification email (token), limitation des tentatives de connexion et des demandes de réinitialisation (3 par adresse e-mail et 10 par IP sur 15 minutes).
