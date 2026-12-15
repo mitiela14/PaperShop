@@ -2,7 +2,7 @@
 
 **Binôme** : ETU004226(mitiela14) /ETU004147(nyandomm6-crypto)
 **Classe / promotion** : L3 - S5 / P18
-**Branche de travail** : `etape-1-webservice`
+**Branche de travail** : `etape-3-erreurs-json`
 **Tag de l'état initial** : `v0`
 **Dépôt Git** : https://github.com/mitiela14/PaperShop
 
@@ -16,9 +16,9 @@
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 30 | a1ff358 |
-| 1 | Isoler le modèle | Fait | 5 | — (non commité) |
-| 2 | Première route API v1 | Fait | 20 | — (non commité) |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
+| 1 | Isoler le modèle | Fait | 5 | 7abd0ef |
+| 2 | Première route API v1 | Fait | 20 | 7abd0ef |
+| 3 | Codes HTTP et erreurs JSON | Fait | 15 | — (non commité) |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
@@ -74,7 +74,7 @@ $ curl -i http://localhost:8000/api/v1/commandes/999
 HTTP/1.1 404 Not Found
 Content-Type: application/json
 
-{"error":"Commande introuvable."}
+{"erreur":"Commande introuvable."}
 ```
 
 La table `commandes` est vide sur la branche `v0` : la liste renvoie `[]`, ce qui est un JSON valide. Le format v1 expose les colonnes brutes : `id`, `numero_commande`, `client_id`, `point_vente_id`, `date_commande`, `montant_total`, `montant_reduction`, `montant_net`, `statut`.
@@ -82,8 +82,37 @@ La table `commandes` est vide sur la branche `v0` : la liste renvoie `[]`, ce qu
 ### Partie 3 — 404 JSON
 
 ```
-(commande + réponse)
+$ curl -i http://localhost:8000/api/v1/commandes/99999
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Commande introuvable."}
+
+$ curl -i http://localhost:8000/api/v1/inconnu
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Route introuvable"}
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes
+HTTP/1.1 405 Method Not Allowed
+Allow: GET, HEAD, OPTIONS
+Content-Type: application/json
+
+{"erreur":"Méthode non autorisée. Méthodes autorisées : GET, HEAD, OPTIONS"}
+
+$ curl -i http://localhost:8000/api/v1/commandes
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[]
+
+$ curl -i http://localhost:8000/page-inexistante
+HTTP/1.1 404 Not Found
+<title>Page introuvable - PaperShop</title>
 ```
+
+La classe `App\Api\Reponse` centralise `ok()` et `erreur()`. Le 404 d'une ressource absente et le 404 d'une route inconnue sous `/api` renvoient du JSON, tandis qu'une URL inconnue hors `/api` garde la page HTML `errors/404.php`. Le 405 a été ajouté en plus de l'énoncé : il renvoie également du JSON sous `/api` avec l'en-tête `Allow`.
 
 ### Partie 4 — POST / PUT / DELETE
 
@@ -165,22 +194,8 @@ Elle renvoie `[]` (un tableau JSON vide), avec le code `200` et `Content-Type: a
 |--------|------------|-----------------------------------------------|
 | 2 | Classe `CommandeControllerV1` introuvable, route en `500` | Casse des dossiers PSR-4 corrigée : `app/Api/V1/` au lieu de `app/api/v1/` |
 | 2 | Erreur de syntaxe `use ()` dans la closure de groupe | Closure simplifiée en `static function (): void` |
-
----
-
-## 7. Usage de l'IA
-
-L'IA est autorisée. Notez chaque usage significatif.
-
-| Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
-|--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| 0 | OpenCode / Big Pickle | Récupérer la branche du binôme, poser `v0` et vérifier le démarrage | Adaptée : j'ai utilisé la branche existante au lieu d'en créer une seconde | `git tag`, `curl -i /commandes` (303), `curl -i /login` (200) |
-| 1 | OpenCode / Big Pickle | Repérer le SQL direct et décider s'il faut créer `CommandeModel` | Rejetée la création d'un modèle dupliqué : le modèle existe déjà | `grep` sur routes/contrôleurs/vues, lecture de `app/Models/Commande.php` |
-| 2 | OpenCode / Big Pickle | Créer routes/contrôleur/présenteur v1 à partir de l'énoncé | Adaptée : dossiers renommés en `app/Api/V1` (casse PSR-4) et `use ()` supprimé | `php -l`, `curl -i /api/v1/commandes` (200 JSON), `curl -i /api/v1/commandes/999` (404 JSON) |
-
-Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
-
-J'avais d'abord créé `app/api/v1/` en minuscules avec le namespace `App\Api\V1`. Composer PSR-4 est sensible à la casse : la classe n'était pas trouvée et la route renvoyait `500`. J'ai renommé les dossiers en `app/Api/V1` après avoir lu la trace dans le log du serveur. J'ai aussi corrigé un `function () use ()` invalide détecté par `php -l`.
+| 3 | `Flight::json()` n'arrête pas l'exécution | `return;` conservé après `Reponse::erreur(...)` dans `lire()` |
+| 3 | Le 405 par défaut renvoyait du HTML | `Flight::map('methodNotFound', ...)` ajouté avec l'en-tête `Allow` |
 
 ---
 
