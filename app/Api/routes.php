@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Api\DeprecationMiddleware;
 use App\Api\Reponse;
 use App\Api\V1\CommandeControllerV1;
 use App\Api\V2\CommandeControllerV2;
@@ -12,7 +13,7 @@ Flight::group('/api/v1', static function (): void {
     Flight::route('POST /commandes', [CommandeControllerV1::class, 'creer']);
     Flight::route('PUT /commandes/@id', [CommandeControllerV1::class, 'modifier']);
     Flight::route('DELETE /commandes/@id', [CommandeControllerV1::class, 'supprimer']);
-});
+}, [new DeprecationMiddleware()]);
 
 Flight::group('/api/v2', static function (): void {
     Flight::route('GET /commandes', [CommandeControllerV2::class, 'lister']);
