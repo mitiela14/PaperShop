@@ -200,15 +200,15 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Divers (selon étapes) | GitHub Copilot | Aide au **débogage**, à la **correction d’erreurs** et à des explications sur des **notions difficiles** (avec lecture de la documentation et des sources) | Relecture du code, tests manuels des parcours, vérification des comportements attendus et cohérence avec le projet | Reformulation/adaptation au contexte (noms, structure, règles métier), corrections manuelles, rejet des suggestions inadaptées |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Exemple : Copilot a proposé une correction qui masquait un problème de logique (ou une requête/condition inadaptée au schéma). On l’a repéré en testant le cas réel, en relisant le code et la documentation (PHP/SQLite/Flight), puis on n’a gardé que l’idée utile après adaptation ou on a rejeté la suggestion.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Grâce à Copilot comme point de départ (explications et pistes), on a mieux compris des points comme le stockage/validation de jetons, les contraintes et jointures SQLite, et la gestion d’un état réseau avec idempotence côté formulaire. On a ensuite vérifié dans la documentation officielle et dans le code du projet avant d’appliquer.
 
 ---
 
@@ -235,12 +235,12 @@ Une ligne par séance de travail.
 
 ## Bilan final du projet
 
-**Points réussis :** …
+**Points réussis :** La corbeille et la restauration sont en place avec des règles claires sur les données liées et une journalisation des actions importantes. Les alertes (stock bas, commandes en retard) sont calculées côté base avec des liens vers des listes filtrées, et les préférences (langue/notifications) sont persistées côté serveur. La gestion de perte de connexion sur le formulaire de commande limite les doublons grâce à une clé d’idempotence, et le contrôle qualité final (droits, secrets, rebuild SQLite, parcours mobile/desktop) a été fait.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Cohérence des règles métier (suppression/restauration selon FK et état des liens), gestion des fuseaux/temps pour certains jetons selon l’environnement, envois d’e-mails encore simulés (pas de SMTP), et limites de la base SQLite en contexte multi-utilisateurs/charge.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route relie une URL et un verbe HTTP à un traitement ; les données arrivent via query string, corps de requête ou paramètres d’URL et doivent être validées côté serveur. L’accès à la base passe par des requêtes préparées (PDO) pour la sécurité et la fiabilité, et la logique métier (droits, statuts, totaux, alertes) doit rester côté serveur, pas seulement dans l’interface.
 
-**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
+**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** Au début, l’IA servait surtout à débloquer sur des erreurs ponctuelles ; ensuite on l’a utilisée plus comme aide à la compréhension (concepts, doc) tout en vérifiant systématiquement dans le code et en testant. On garde l’habitude de ne pas copier aveuglément : adapter au projet, tester, et rejeter ce qui casse les règles métier ou la sécurité.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Mise en place d’un envoi d’e-mails réel (SMTP) et bonne gestion des liens temporaires ; éventuels tests automatisés (PHPUnit) sur les parcours critiques ; gestion d’IP/limitations derrière proxy ; et stratégie de nettoyage automatique de la corbeille si souhaitée plus tard.

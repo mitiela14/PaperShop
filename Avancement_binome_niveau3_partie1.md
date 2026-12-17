@@ -101,7 +101,11 @@ Un jeton qui n'expire pas reste valide indéfiniment si l'e-mail est conservé o
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Connexions échouées (tentative de login invalide, compte verrouillé/inactif selon le cas journalisé) | Détecter des tentatives d’intrusion, comprendre les échecs d’accès et garder une trace exploitable sans écrire de mot de passe ni de jeton. |
+| Suppressions logiques (catégorie, produit, utilisateur, etc.) | Retracer qui a désactivé/masqué une donnée métier, quand et sur quel enregistrement, pour l’audit et la traçabilité. |
+| Suppressions définitives (depuis la corbeille ou actions réservées aux administrateurs) | Tracer les suppressions irréversibles, limiter les risques et pouvoir enquêter en cas d’erreur ou d’abus. |
+| Changements de rôle (utilisateur) | Suivre les évolutions de privilèges (risque sécurité), avec l’ancien/nouveau rôle quand disponible. |
+| Restaurations et suppressions définitives en corbeille (éléments concernés) | Garder une trace des retours depuis la corbeille et des purges définitives effectuées par un administrateur. |
 
 ---
 
@@ -167,11 +171,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| Prerequis | Copilot | verification des prerequis | verification des implementations | aucune modification |
+| Prérequis / étapes diverses | GitHub Copilot | Aide au **débogage**, à la **correction d’erreurs** et à des explications sur des **notions difficiles** (avec lecture de la documentation et des sources) | Relecture du code, tests manuels des parcours, vérification des comportements attendus et cohérence avec le projet | Reformulation/adaptation au contexte (noms, structure, règles métier), corrections manuelles, rejet des suggestions inadaptées |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Exemple : Copilot a proposé une correction qui masquait un problème de logique (ou une requête/condition inadaptée au schéma). On l’a repéré en testant le cas réel, en relisant le code et la documentation (PHP/SQLite/Flight), puis on n’a gardé que l’idée utile après adaptation ou on a rejeté la suggestion.
 
 ---
 
