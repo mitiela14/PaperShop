@@ -21,9 +21,9 @@
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 47099bc |
 | 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | — (non commité) |
-| 6 | Pourquoi versionner (exercice) | Fait | 20 | — |
-| 7 | Version 2 | Fait | 40 | — |
-| 8 | Dépréciation de la v1 | À faire | | |
+| 6 | Pourquoi versionner (exercice) | Fait | 20 | 60219ab |
+| 7 | Version 2 | Fait | 40 | 77f77d5 |
+| 8 | Dépréciation de la v1 | Fait | 10 | — (non commité) |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
 
