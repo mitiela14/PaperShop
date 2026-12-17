@@ -20,7 +20,7 @@
 | 2 | Première route API v1 | Fait | 20 | 7abd0ef |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 47099bc |
 | 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
-| 5 | Validation et format d'erreur v1 | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 20 | — (non commité) |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
@@ -165,8 +165,33 @@ Le format du MD est adapté au schéma réel : `client` accepte aussi un identif
 ### Partie 5 — Validation (400)
 
 ```
-(commande + réponse)
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" -d '{"client":"","montant":-5}'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{"erreur":"client : obligatoire"}
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client":"4","point_vente_id":"2","montant":-5,"statut":"en_attente","date_cmd":"2026-12-15"}'
+HTTP/1.1 400 Bad Request
+{"erreur":"montant : entier positif attendu"}
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client":"4","point_vente_id":"2","montant":15000,"statut":"inconnu","date_cmd":"2026-12-15"}'
+HTTP/1.1 400 Bad Request
+{"erreur":"statut : statut invalide"}
+
+$ curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client":"4","point_vente_id":"2","montant":15000,"statut":"en_attente","date_cmd":"15-12-2026"}'
+HTTP/1.1 400 Bad Request
+{"erreur":"date_cmd : format AAAA-MM-JJ attendu"}
 ```
+
+`Commande::valider()` est la méthode commune (modèle) : elle vérifie `client` obligatoire, `montant` entier/nombre positif, `statut` dans une liste autorisée et `date_cmd` au format `AAAA-MM-JJ` (avec `checkdate`). Elle est appelée dans l'API v1 (`POST`/`PUT`) qui répond `400` avec le format imposé `{"erreur":"champ : message"}`, et dans le formulaire web (`CommandePageController::store()`), qui réutilise le même message de règle métier. Une règle modifiée dans `valider()` s'applique donc aux deux points d'entrée.
 
 ### Partie 7 — Liste v2 avec pagination et filtre
 
@@ -240,6 +265,7 @@ Elle renvoie `[]` (un tableau JSON vide), avec le code `200` et `Content-Type: a
 | 3 | Le 405 par défaut renvoyait du HTML | `Flight::map('methodNotFound', ...)` ajouté avec l'en-tête `Allow` |
 | 4 | Les statuts du MD violaient le `CHECK` SQLite | Alias `en_attente`→`draft` et `payee`→`validated` |
 | 4 | Risque de committer des données de test | `git checkout -- app/database/papergest.sqlite` après les curl |
+| 5 | Le formulaire web ne porte pas les mêmes champs que l'API (lignes/prix calculé) | `valider()` couvre les champs communs (client/montant/statut/date) ; le web l'appelle pour le client et garde ses contrôles métier (point de vente, lignes, idempotence) |
 
 ---
 

@@ -26,6 +26,69 @@ class Commande extends BaseModel
     ];
 
     /**
+     * Validation partagée (Partie 5).
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+
+        $hasClient = array_key_exists('client', $data) || array_key_exists('client_id', $data);
+        if ($hasClient) {
+            $client = $data['client'] ?? $data['client_id'] ?? null;
+            if ($client === null || $client === '' || (is_string($client) && trim($client) === '')) {
+                $erreurs['client'] = 'obligatoire';
+            }
+        }
+
+        $hasPv = array_key_exists('point_vente', $data) || array_key_exists('point_vente_id', $data);
+        if ($hasPv) {
+            $pointVente = $data['point_vente'] ?? $data['point_vente_id'] ?? null;
+            if ($pointVente === null || $pointVente === '' || (is_string($pointVente) && trim($pointVente) === '')) {
+                $erreurs['point_vente'] = 'obligatoire';
+            }
+        }
+
+        $hasMontant = array_key_exists('montant', $data) || array_key_exists('montant_total', $data);
+        if ($hasMontant) {
+            $montant = $data['montant'] ?? $data['montant_total'] ?? null;
+            if ($montant === null || $montant === '') {
+                $erreurs['montant'] = 'entier positif attendu';
+            } elseif (!is_numeric($montant)) {
+                $erreurs['montant'] = 'entier positif attendu';
+            } else {
+                $n = (float) $montant;
+                if ($n < 0 || floor($n) != $n) {
+                    $erreurs['montant'] = 'entier positif attendu';
+                }
+            }
+        }
+
+        $statut = $data['statut'] ?? null;
+        if ($statut !== null && $statut !== '') {
+            $statutsAutorises = ['draft', 'validated', 'delivered', 'cancelled', 'en_attente', 'payee', 'payé', 'livree', 'annulee'];
+            if (!in_array(strtolower(trim((string) $statut)), $statutsAutorises, true)) {
+                $erreurs['statut'] = 'parmi une liste autorisée';
+            }
+        }
+
+        $date = $data['date_cmd'] ?? $data['date_commande'] ?? null;
+        if ($date !== null && $date !== '') {
+            if (!is_string($date) || preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $date) !== 1) {
+                $erreurs['date_cmd'] = 'format AAAA-MM-JJ attendu';
+            } else {
+                [$annee, $mois, $jour] = array_map('intval', explode('-', $date));
+                if (!checkdate($mois, $jour, $annee)) {
+                    $erreurs['date_cmd'] = 'format AAAA-MM-JJ attendu';
+                }
+            }
+        }
+
+        return $erreurs;
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $lines
      */
     public function createOrder(
@@ -34,8 +97,7 @@ class Commande extends BaseModel
         array $lines,
         int $creatorId,
         ?string $idempotencyKey = null
-    ): int
-    {
+    ): int {
         if ($clientId < 1 || $pointVenteId < 1 || $creatorId < 1) {
             throw new InvalidArgumentException('Le client, le point de vente et le créateur sont obligatoires.');
         }
@@ -214,8 +276,7 @@ class Commande extends BaseModel
         string $sort = 'date_commande',
         string $direction = 'desc',
         bool $overdue = false
-    ): array
-    {
+    ): array {
         [$where, $params] = $this->listingConditions(
             $userId,
             $role,
@@ -470,8 +531,7 @@ class Commande extends BaseModel
         bool $paginate,
         string $sort = 'date_commande',
         string $direction = 'desc'
-    ): array
-    {
+    ): array {
         $sortColumns = [
             'numero_commande' => 'c.numero_commande',
             'date_commande' => 'c.date_commande',
