@@ -21,7 +21,7 @@
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 47099bc |
 | 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | — (non commité) |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
+| 6 | Pourquoi versionner (exercice) | Fait | 20 | — |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
@@ -217,6 +217,17 @@ HTTP/1.1 400 Bad Request
 | 4 | Ajouter le paramètre facultatif `?statut=` | | |
 | 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
 | 6 | Renvoyer 404 au lieu d'une liste vide | | |
+
+---
+
+## 3b. Partie 6 — Exercice : changements compatibles ou cassants (réponses)
+
+1. **Ajouter le champ `email` dans la réponse.** → **Compatible.** Les anciens clients qui ne l’utilisent pas peuvent continuer comme avant ; on a juste ajouté une info en plus.
+2. **Renommer `date_cmd` en `date_commande`.** → **Casant.** Ceux qui cherchent `date_cmd` ne la retrouvent plus, donc leur code peut se casser.
+3. **Passer `montant` de `15000` à `{ "valeur": 15000, "devise": "MGA" }`.** → **Casant.** Avant c’était un nombre, maintenant c’est un objet : un client qui attend un nombre va avoir des soucis.
+4. **Ajouter un paramètre facultatif `?statut=payee` sur la liste.** → **Compatible.** Si on ne l’envoie pas, ça peut marcher comme avant ; c’est juste une option en plus.
+5. **Entourer la liste d’un objet `{ "data": [...] }`.** → **Casant.** La forme change (on avait une liste directe, maintenant un objet qui contient la liste) : les clients qui lisent la liste directement vont tomber.
+6. **Faire renvoyer `404` au lieu de `200` avec une liste vide.** → **Casant.** Le code de retour et le sens changent : un client qui pensait “200 = pas de résultat” peut mal gérer l’erreur ou croire qu’il y a un problème.
 
 ---
 
