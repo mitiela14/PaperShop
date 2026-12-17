@@ -335,6 +335,92 @@ class Commande extends BaseModel
     }
 
     /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $params = [];
+        $where = '';
+        if ($statut !== null && $statut !== '') {
+            $where = 'WHERE c.statut = :statut';
+            $params['statut'] = $statut;
+        }
+        $sql = '
+            SELECT c.*,
+                   client.nom AS client_nom,
+                   client.prenom AS client_prenom,
+                   client.email AS client_email,
+                   client.telephone AS client_telephone,
+                   creator.nom AS createur_nom,
+                   creator.prenom AS createur_prenom,
+                   pv.nom AS point_vente_nom
+            FROM commandes c
+            INNER JOIN utilisateurs client ON client.id = c.client_id
+            LEFT JOIN utilisateurs creator ON creator.id = c.utilisateur_id
+            INNER JOIN points_vente pv ON pv.id = c.point_vente_id
+            ' . $where . '
+            ORDER BY c.id ASC
+        ';
+        if ($limite !== null) {
+            $sql .= ' LIMIT :limite OFFSET :decalage';
+            $params['limite'] = max(1, $limite);
+            $params['decalage'] = max(0, $decalage);
+        }
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        $rows = $statement->fetchAll();
+        if ($rows === []) {
+            return [];
+        }
+        $linesByOrder = (new DetailCommande($this->pdo))->findGroupedWithProducts(
+            array_map(static fn(array $row): int => (int) $row['id'], $rows)
+        );
+        foreach ($rows as &$row) {
+            $row['client'] = [
+                'id' => (int) $row['client_id'],
+                'nom' => $row['client_nom'],
+                'prenom' => $row['client_prenom'],
+                'email' => $row['client_email'],
+                'telephone' => $row['client_telephone'],
+            ];
+            $row['createur'] = $row['utilisateur_id'] === null ? null : [
+                'id' => (int) $row['utilisateur_id'],
+                'nom' => $row['createur_nom'],
+                'prenom' => $row['createur_prenom'],
+            ];
+            $row['point_vente'] = [
+                'id' => (int) $row['point_vente_id'],
+                'nom' => $row['point_vente_nom'],
+            ];
+            $row['lignes'] = $linesByOrder[(int) $row['id']] ?? [];
+            unset(
+                $row['client_nom'],
+                $row['client_prenom'],
+                $row['client_email'],
+                $row['client_telephone'],
+                $row['createur_nom'],
+                $row['createur_prenom'],
+                $row['point_vente_nom']
+            );
+        }
+        unset($row);
+        return $rows;
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        $params = [];
+        $where = '';
+        if ($statut !== null && $statut !== '') {
+            $where = 'WHERE statut = :statut';
+            $params['statut'] = $statut;
+        }
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM commandes ' . $where);
+        $statement->execute($params);
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function findVisible(int $orderId, int $userId, string $role): ?array
