@@ -22,7 +22,7 @@
 | 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | — (non commité) |
 | 6 | Pourquoi versionner (exercice) | Fait | 20 | — |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | Fait | 40 | — |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -241,15 +241,15 @@ Elle renvoie `[]` (un tableau JSON vide), avec le code `200` et `Content-Type: a
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Parce que la v2 réutilise le même modèle (`Commande`) et les mêmes requêtes/données brutes ; seule la couche de présentation change (présentateur v2) et l’enveloppe/réponse (contrôleur v2). Le SQL reste centralisé dans le modèle.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+Dans `App\Models\Commande::valider()` (source partagée). Les API v1/v2 et le formulaire web l’utilisent déjà, donc en général **1 fichier principal** (plus les ajustements de messages/formats dans les contrôleurs seulement si le format d’erreur change par version).
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Ajouter un paramètre facultatif `?statut=...` sur la liste (filtrage optionnel) est compatible si l’absence du paramètre garde le comportement actuel. On ne l’a pas fait en v1 pour respecter le cahier du TP (garder v1 inchangée côté comportement demandé) et introduire les évolutions dans la v2.
 
 ---
 
