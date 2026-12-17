@@ -24,7 +24,7 @@
 | 6 | Pourquoi versionner (exercice) | Fait | 20 | 60219ab |
 | 7 | Version 2 | Fait | 40 | 77f77d5 |
 | 8 | Dépréciation de la v1 | Fait | 10 | — (non commité) |
-| 9 | Documentation | À faire | | |
+| 9 | Documentation | Fait | 15 | e656179 |
 | 10 | Facultatif | À faire | | |
 
 ---
