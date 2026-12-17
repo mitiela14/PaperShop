@@ -2,8 +2,9 @@
 
 **Binôme** : ETU004226(mitiela14) /ETU004147(nyandomm6-crypto)
 **Classe / promotion** : L3 - S5 / P18
-**Branche de travail** : `etape-4-ecriture-api`
+**Branche de travail** : `etape-10-facultatif` (remplace `etape-1-webservice`)
 **Tag de l'état initial** : `v0`
+**Tag de fin de TP (webservices)** : `v1.0-api` (posé sur `etape-10-facultatif`)
 **Dépôt Git** : https://github.com/mitiela14/PaperShop
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
@@ -25,7 +26,7 @@
 | 7 | Version 2 | Fait | 40 | 77f77d5 |
 | 8 | Dépréciation de la v1 | Fait | 10 | e2c92ba |
 | 9 | Documentation | Fait | 15 | de5fa37 |
-| 10 | Facultatif | À faire | | |
+| 10 | Facultatif | Fait (1),(2) | 10 | — (non commité) |
 
 ---
 
