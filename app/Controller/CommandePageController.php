@@ -140,13 +140,26 @@ class CommandePageController
         $this->requireCreateAccess();
         Csrf::requireValid();
         $data = $this->requestData();
+
         $clientId = $this->parseId($data['client_id'] ?? null);
         $pointVenteId = $this->parseId($data['point_vente_id'] ?? null);
 
-        try {
-            if ($clientId === null || $pointVenteId === null) {
-                throw new InvalidArgumentException('Sélectionnez un client et un point de vente.');
+        $erreurs = Commande::valider([
+            'client_id' => $clientId,
+            'point_vente_id' => $pointVenteId,
+        ]);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            $msg = $champ . ' : ' . $erreurs[$champ];
+            if ($this->expectsJson()) {
+                \Flight::json(['erreur' => $msg], 400);
+                return;
             }
+            $this->renderForm(null, $data, ['global' => $msg]);
+            return;
+        }
+
+        try {
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/\A[a-f0-9]{64}\z/', $idempotencyKey) !== 1) {
                 throw new InvalidArgumentException('La clé de création de commande est invalide. Rechargez le formulaire.');

@@ -36,11 +36,21 @@ final class CommandeControllerV1
             return;
         }
 
+        $erreurs = Commande::valider($data);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            $label = $champ === 'date_cmd' ? 'date_cmd' : $champ;
+            if ($champ === 'montant') {
+                $label = 'montant';
+            }
+            Reponse::erreur($label . ' : ' . $erreurs[$champ], 400);
+            return;
+        }
+
         $colonnes = self::normaliser($data);
         if ($colonnes === null) {
             return;
         }
-
         $colonnes['numero_commande'] = 'CMD-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(5)));
 
         try {
@@ -68,6 +78,13 @@ final class CommandeControllerV1
 
         $data = self::lireCorps();
         if ($data === null) {
+            return;
+        }
+
+        $erreurs = Commande::valider($data);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
         }
 
