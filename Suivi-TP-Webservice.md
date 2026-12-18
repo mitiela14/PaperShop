@@ -2,9 +2,9 @@
 
 **Binôme** : ETU004226(mitiela14) /ETU004147(nyandomm6-crypto)
 **Classe / promotion** : L3 - S5 / P18
-**Branche de travail** : `etape-10-facultatif` (remplace `etape-1-webservice`)
+**Branche de travail** : `main` (branche d'intégration ; le travail a été réalisé sur `etape-10-facultatif`)
 **Tag de l'état initial** : `v0`
-**Tag de fin de TP (webservices)** : `v1.0-api` (posé sur `etape-10-facultatif`)
+**Tag de fin de TP (webservices)** : `v1.0-api` (commit `b185dfd`, après la partie 9 ; la partie facultative 10 a été intégrée ensuite)
 **Dépôt Git** : https://github.com/mitiela14/PaperShop
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
@@ -20,13 +20,13 @@
 | 1 | Isoler le modèle | Fait | 5 | 7abd0ef |
 | 2 | Première route API v1 | Fait | 20 | 7abd0ef |
 | 3 | Codes HTTP et erreurs JSON | Fait | 15 | 47099bc |
-| 4 | POST, PUT, DELETE | Fait | 20 | — (non commité) |
-| 5 | Validation et format d'erreur v1 | Fait | 20 | — (non commité) |
+| 4 | POST, PUT, DELETE | Fait | 20 | 85e7cab |
+| 5 | Validation et format d'erreur v1 | Fait | 20 | fdf06a2 |
 | 6 | Pourquoi versionner (exercice) | Fait | 20 | 60219ab |
 | 7 | Version 2 | Fait | 40 | 77f77d5 |
 | 8 | Dépréciation de la v1 | Fait | 10 | e2c92ba |
 | 9 | Documentation | Fait | 15 | de5fa37 |
-| 10 | Facultatif | Fait (1),(2) | 10 | — (non commité) |
+| 10 | Facultatif | Fait (1),(2) | 10 | 95ab8a1 |
 
 ---
 
@@ -48,7 +48,7 @@ HTTP/1.1 200 OK
 <title>PaperShop - Connexion</title>
 ```
 
-La page `/commandes` exige une connexion : la redirection 303 vers `/login` est le comportement attendu. La page de connexion s'affiche bien (200). Le serveur local a été lancé avec `php -S localhost:8000 -t public`.
+La page `/commandes` exige une connexion : la redirection 303 vers `/login` est le comportement attendu. La page de connexion s'affiche bien (200). Pour faire suivre aussi les routes dynamiques de l'API avec le serveur PHP intégré, utiliser `php -S localhost:8000 -t public public/index.php`.
 
 ### Partie 1 — Isoler le modèle
 
@@ -197,14 +197,54 @@ HTTP/1.1 400 Bad Request
 ### Partie 7 — Liste v2 avec pagination et filtre
 
 ```
-(commande + réponse)
+$ curl -i "http://127.0.0.1:8001/api/v2/commandes?page=1&limite=2"
+HTTP/1.1 200 OK
+X-API-Version: 2
+Content-Type: application/json
+
+{"data":[],"meta":{"page":1,"limite":2,"total":0}}
+
+$ curl -i "http://127.0.0.1:8001/api/v2/commandes?statut=invalide"
+HTTP/1.1 400 Bad Request
+X-API-Version: 2
+Content-Type: application/json
+
+{"erreur":{"code":"VALIDATION","message":"Paramètre statut invalide.","champs":[]}}
+
+$ curl -i http://127.0.0.1:8001/api/v9/commandes
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Route introuvable"}
 ```
+
+Vérification locale du 18/12/2026 avec une base vide : la pagination renvoie un tableau `data` vide et `meta.total` vaut 0. Le total dépend des données présentes dans la base. La v2 utilise un présentateur dédié et les méthodes de liste/comptage du modèle partagé.
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
 ```
-(commande + en-têtes reçus)
+$ curl -i http://127.0.0.1:8001/api/v1/commandes
+HTTP/1.1 200 OK
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2>; rel="successor-version"
+X-API-Version: 1
+Content-Type: application/json
+
+[]
 ```
+
+### Partie 10 — Facultatif (1) et (2)
+
+```
+$ curl -i http://127.0.0.1:8001/api
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[{"version":"v1","status":"d\u00e9pr\u00e9ci\u00e9e"},{"version":"v2","status":"stable"}]
+```
+
+Le point d'entrée `/api` annonce l'état des deux versions. `X-API-Version: 1` et `X-API-Version: 2` sont également présents respectivement sur les réponses de chaque groupe. Les points 3 à 5 de la partie facultative ne sont pas réalisés.
 
 ---
 
@@ -212,23 +252,12 @@ HTTP/1.1 400 Bad Request
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
-
----
-
-## 3b. Partie 6 — Exercice : changements compatibles ou cassants (réponses)
-
-1. **Ajouter le champ `email` dans la réponse.** → **Compatible.** Les anciens clients qui ne l’utilisent pas peuvent continuer comme avant ; on a juste ajouté une info en plus.
-2. **Renommer `date_cmd` en `date_commande`.** → **Casant.** Ceux qui cherchent `date_cmd` ne la retrouvent plus, donc leur code peut se casser.
-3. **Passer `montant` de `15000` à `{ "valeur": 15000, "devise": "MGA" }`.** → **Casant.** Avant c’était un nombre, maintenant c’est un objet : un client qui attend un nombre va avoir des soucis.
-4. **Ajouter un paramètre facultatif `?statut=payee` sur la liste.** → **Compatible.** Si on ne l’envoie pas, ça peut marcher comme avant ; c’est juste une option en plus.
-5. **Entourer la liste d’un objet `{ "data": [...] }`.** → **Casant.** La forme change (on avait une liste directe, maintenant un objet qui contient la liste) : les clients qui lisent la liste directement vont tomber.
-6. **Faire renvoyer `404` au lieu de `200` avec une liste vide.** → **Casant.** Le code de retour et le sens changent : un client qui pensait “200 = pas de résultat” peut mal gérer l’erreur ou croire qu’il y a un problème.
+| 1 | Ajouter le champ `email` | Compatible | Les anciens clients peuvent ignorer ce nouveau champ. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Les clients qui lisent `date_cmd` ne trouveront plus ce champ. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type et la forme de la valeur changent. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Sans ce paramètre, la réponse conserve le comportement précédent. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Les clients qui attendent directement un tableau ne pourront plus le parcourir. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Le code HTTP et la signification d'une liste sans résultat changent. |
 
 ---
 
@@ -256,14 +285,14 @@ Ajouter un paramètre facultatif `?statut=...` sur la liste (filtrage optionnel)
 
 ## 5. Test de non-régression de la v1
 
-| Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
+| Appel testé | Réponse identique avant/après la v2 ? (preuve disponible) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | Non vérifiable octet par octet : aucun snapshot de référence versionné ; la liste v1 répond actuellement `200` avec un tableau JSON. | Aucune modification du format v1 constatée dans le présentateur dédié. |
+| Un élément | Non vérifié après v2 : la base locale de vérification est vide. | À retester avec un identifiant présent dans une base de démonstration. |
+| Élément inexistant (404) | Le 404 JSON v1 est observé actuellement (`{"erreur":"Commande introuvable."}`). | Aucune. |
+| Création | Non comparée avant/après v2 ; le script v1 ne contient pas de test de création. | Ajouter un test isolé avec nettoyage ou transaction de test. |
+| Validation (400) | Réponse v1 de validation documentée ; le script conserve une réponse, sans assertion ni comparaison historique archivée. | Aucune correction de format signalée. |
+| Suppression | Non comparée avant/après v2 ; le script v1 ne contient pas de test de suppression. | Ajouter un test isolé avec nettoyage ou transaction de test. |
 
 ---
 
@@ -278,6 +307,8 @@ Ajouter un paramètre facultatif `?statut=...` sur la liste (filtrage optionnel)
 | 4 | Les statuts du MD violaient le `CHECK` SQLite | Alias `en_attente`→`draft` et `payee`→`validated` |
 | 4 | Risque de committer des données de test | `git checkout -- app/database/papergest.sqlite` après les curl |
 | 5 | Le formulaire web ne porte pas les mêmes champs que l'API (lignes/prix calculé) | `valider()` couvre les champs communs (client/montant/statut/date) ; le web l'appelle pour le client et garde ses contrôles métier (point de vente, lignes, idempotence) |
+| 7 | La comparaison de non-régression v1 n'est pas archivée sous forme de snapshots comparables | `tests/v1.sh` enregistre des réponses mais ne contient que quatre appels et aucune assertion de comparaison avant/après ; à compléter avant de revendiquer une preuve octet par octet |
+| 0 | Le serveur PHP intégré renvoie une 404 native sur les routes dynamiques s'il n'utilise pas le routeur de l'application | Démarrer avec `php -S localhost:8000 -t public public/index.php` pour tester les routes FlightPHP |
 
 ---
 
@@ -285,8 +316,8 @@ Ajouter un paramètre facultatif `?statut=...` sur la liste (filtrage optionnel)
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| | | |
-| | | |
+| ETU 1 — ETU004226 (`mitiela14`) | Préparation et vérifications initiales (commit `049096f`) | Aucune revue croisée identifiable dans les commits ; à confirmer par le binôme |
+| ETU 2 — ETU004147 (`nyandomm6-crypto`) | Modèle/API v1-v2, dépréciation et livrables documentés (commits `7abd0ef` à `95ab8a1`, principalement attribués à Ny Antema) | Aucune revue croisée identifiable dans les commits ; à confirmer par le binôme |
 
 ---
 
@@ -294,12 +325,12 @@ Ajouter un paramètre facultatif `?statut=...` sur la liste (filtrage optionnel)
 
 **Trois notions retenues :**
 
-1. …
-2. …
-3. …
+1. Le modèle commun évite de dupliquer le SQL entre les pages web et les versions de l'API.
+2. Des présentateurs séparés permettent de faire évoluer le format v2 sans remplacer le contrat v1.
+3. Les codes HTTP et les erreurs JSON structurées aident les clients à distinguer succès, validation et ressource absente.
 
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
-…
+Compléter `tests/v1.sh` pour couvrir au moins six scénarios et conserver des réponses de référence afin de comparer réellement la v1 avant/après les changements de la v2.
 
 

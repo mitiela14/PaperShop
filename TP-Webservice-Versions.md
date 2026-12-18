@@ -622,3 +622,48 @@ $decalage = ($page - 1) * $limite;
 | `PUT` renvoie 200 sur un identifiant inexistant | Existence non vérifiée avant la modification |
 | La v1 a changé après la v2 | Modification du format dans le modèle au lieu du présentateur |
 | Les en-têtes de dépréciation n'apparaissent pas | Middleware non passé en troisième argument du groupe |
+
+---
+
+## Résultats de réalisation — PaperShop
+
+Cette section consigne l'adaptation effective du TP au dépôt. Le suivi détaillé, les commandes et les réponses sont dans [`Suivi-TP-Webservice.md`](./Suivi-TP-Webservice.md) ; l'usage des routes est dans [`docs/API.md`](./docs/API.md).
+
+### Architecture livrée
+
+| Rôle | Fichiers PaperShop |
+|---|---|
+| Point d'entrée / routes versionnées | `public/index.php`, `app/Api/routes.php` |
+| Modèle partagé et requêtes SQLite | `app/Models/Commande.php` |
+| Réponses JSON et erreurs | `app/Api/Reponse.php` |
+| Contrôleur et présentateur v1 | `app/Api/V1/CommandeControllerV1.php`, `app/Api/V1/CommandePresenterV1.php` |
+| Contrôleur et présentateur v2 | `app/Api/V2/CommandeControllerV2.php`, `app/Api/V2/CommandePresenterV2.php` |
+| Dépréciation et identification de version | `app/Api/DeprecationMiddleware.php`, `app/Api/ApiVersionHeaderMiddleware.php` |
+| Documentation et scripts de test | `docs/API.md`, `tests/v1.sh`, `tests/v2.sh` |
+
+Le schéma réel est plus riche que la table d'exemple de ce TP : les commandes utilisent notamment `client_id`, `point_vente_id`, `montant_total`, `montant_reduction`, `montant_net` et les statuts internes `draft`, `validated`, `delivered`, `cancelled`. Les exemples et validations ont été adaptés à ces colonnes et à leurs contraintes SQLite.
+
+### Résultats vérifiés
+
+Le 18/12/2026, avec FlightPHP lancé par `php -S 127.0.0.1:8001 -t public public/index.php` et une base de démonstration vide :
+
+- `GET /api/v1/commandes` répond `200`, JSON `[]`, et porte `Deprecation`, `Sunset`, `Link` et `X-API-Version: 1`.
+- `GET /api/v2/commandes?page=1&limite=2` répond `200` avec `{"data":[],"meta":{"page":1,"limite":2,"total":0}}` et `X-API-Version: 2`.
+- Un statut v2 inconnu répond `400` avec une erreur structurée de code `VALIDATION`.
+- `GET /api/v9/commandes` répond `404` avec du JSON.
+- `GET /api` annonce v1 comme dépréciée et v2 comme stable.
+
+Les commits de réalisation des parties 1 à 9 sont présents dans l'historique Git. Le tag `v1.0-api` pointe sur `b185dfd`, après la partie 9 ; l'ajout facultatif (partie 10) a été intégré plus tard et n'est donc pas inclus dans ce tag.
+
+### Réponses aux questions de la partie 7
+
+1. La v1 et la v2 partagent le même modèle `Commande` pour les accès aux données ; seuls le contrôleur et le présentateur changent leur réponse JSON.
+2. Une nouvelle règle métier se modifie principalement dans `App\Models\Commande::valider()`. Les contrôleurs gardent la responsabilité de traduire les erreurs au format propre à leur version.
+3. Le filtre facultatif `?statut=` est compatible si son absence garde le comportement existant. Il a été réservé à la v2 pour garder explicitement le contrat v1 inchangé.
+
+### Éléments restant à compléter avant une validation stricte
+
+- `tests/v1.sh` ne couvre actuellement que quatre appels, et `tests/v2.sh` trois ; ces scripts sauvegardent des corps de réponses mais ne font pas d'assertions automatiques.
+- Aucune comparaison de snapshots avant/après la partie 7 n'est versionnée. La non-régression v1 est donc documentée par l'implémentation et des vérifications ponctuelles, mais pas prouvée octet par octet pour les six scénarios demandés.
+- Les points facultatifs 3 à 5 (négociation `Accept`, tests automatiques bloquants, OpenAPI/Swagger) ne sont pas réalisés.
+- Le tag final `v1.0-api` précède la partie facultative 10 ; il n'a pas été déplacé.
